@@ -72,14 +72,7 @@ export const projects: Project[] = [
     pills: ["React", "Gamification"],
     status: "Complete",
   },
-  {
-    tag: "FYP2",
-    title: "SWIPT Dashboard",
-    description:
-      "A Lyapunov-based adaptive SWIPT system for IoT nodes, rebuilt as a pure MATLAB dashboard with scrollable slider panels and a fixed control strip for live parameter tuning.",
-    pills: ["MATLAB", "SWIPT"],
-    status: "Complete",
-  },
+
   {
     tag: "Coursework",
     title: "Project Helios",
