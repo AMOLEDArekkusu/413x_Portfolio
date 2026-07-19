@@ -17,11 +17,7 @@ export const profile = {
   email: "alexyap317714@gmail.com",
 };
 
-export const stats = [
-  { value: "5", label: "projects shipped" },
-  { value: "3", label: "optimization objectives, 1 FYP" },
-  { value: "1", label: "hackathon submission" },
-];
+
 
 export const about = {
   tag: "01 — About",
@@ -81,6 +77,12 @@ export const projects: Project[] = [
     pills: ["Digital Forensics", "Steganography"],
     status: "In progress",
   },
+];
+
+export const stats = [
+  { value: String(projects.length), label: "projects shipped" },
+  { value: "3", label: "optimization objectives, 1 FYP" },
+  { value: String(projects.filter((p) => p.tag === "Hackathon").length), label: "hackathon submission" },
 ];
 
 export const skillGroups = [
