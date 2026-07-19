@@ -14,7 +14,7 @@ export const profile = {
   headlineAccent: "route signal",
   headlineTail: "— through antennas, code, and networks.",
   lead: "Final-year student at UTAR working on Massive MIMO for IoT connectivity, with side projects spanning AI runtimes, security tooling, and applied software. Goes by Alex Yap, or just 413x.",
-  email: "you@example.com",
+  email: "alexyap317714@gmail.com",
 };
 
 export const stats = [
@@ -34,7 +34,8 @@ export const about = {
 
 export const coursework = [
   { code: "UCCN3084", title: "Ethical Hacking & Digital Forensics" },
-  { code: "UCCD3223", title: "Mobile Applications Development" },
+  { code: "UCCD2063", title: "Artificial Intelligence Techniques (AIT)" },
+
   { code: "FYP", title: "Massive MIMO for IoT Connectivity" },
 ];
 
@@ -59,7 +60,7 @@ export const projects: Project[] = [
     tag: "Hackathon",
     title: "GuildHouse — AMD Developer Hackathon ACT II",
     description:
-      "A local-first, multi-tenant AI runtime where domain assistants are defined as hot-swappable YAML packs, routed through a two-tier confidence-gated pipeline with an append-only audit ledger. Submitted to the Unicorn Track.",
+      "Developed as a team project, this is a local-first, multi-tenant AI runtime where domain assistants are defined as hot-swappable YAML packs, routed through a two-tier confidence-gated pipeline with an append-only audit ledger. Submitted to the Unicorn Track.",
     pills: ["AI Runtime", "YAML config", "Routing"],
     status: "Submitted",
   },
@@ -105,8 +106,8 @@ export const skillGroups = [
 ];
 
 export const socials = [
-  { icon: "[gh]", name: "GitHub", handle: `@${profile.handle}`, href: "#" },
-  { icon: "[in]", name: "LinkedIn", handle: "yap-yu-jie", href: "#" },
-  { icon: "[ig]", name: "Instagram", handle: `@${profile.handle}`, href: "#" },
+  { icon: "[gh]", name: "GitHub", handle: "AMOLEDArekkusu", href: "https://github.com/AMOLEDArekkusu" },
+  { icon: "[in]", name: "LinkedIn", handle: "yap-yu-jie", href: "https://www.linkedin.com/in/yu-jie-yap-110706253/" },
+  { icon: "[ig]", name: "Instagram", handle: "413xy4p_6ol", href: "https://www.instagram.com/413xy4p_6ol/" },
   { icon: "[@]", name: "Email", handle: profile.email, href: `mailto:${profile.email}` },
 ];

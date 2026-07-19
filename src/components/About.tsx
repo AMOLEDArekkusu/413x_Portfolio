@@ -3,7 +3,7 @@ import { about, coursework } from "@/content/profile";
 
 export function About() {
   return (
-    <section id="about" className="border-b border-line px-7 py-[88px]">
+    <section id="about" className="border-b border-line px-5 py-14 sm:px-7 sm:py-[88px]">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <div className="mb-11 max-w-[600px]">

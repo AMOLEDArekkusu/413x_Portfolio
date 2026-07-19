@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { AntennaArray } from "@/components/AntennaArray";
 import { profile, stats } from "@/content/profile";
@@ -19,10 +20,26 @@ const item = {
 };
 
 export function Hero() {
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const timeStr = now
+    ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    : "--:--:--";
+
+  const dateStr = now
+    ? now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+    : "--- -- --- ----";
+
   return (
     <header
       id="top"
-      className="relative overflow-hidden border-b border-line px-7 pt-[150px] pb-[90px]"
+      className="relative overflow-hidden border-b border-line px-5 pt-[110px] pb-[60px] sm:px-7 sm:pt-[150px] sm:pb-[90px]"
     >
       <AntennaArray />
 
@@ -65,13 +82,19 @@ export function Hero() {
           </motion.div>
         </div>
 
-        <motion.div variants={item} className="mt-14 flex flex-wrap gap-9">
+        <motion.div variants={item} className="mt-10 flex flex-wrap gap-7 sm:mt-14 sm:gap-9">
           {stats.map((stat) => (
             <div key={stat.label}>
               <div className="font-mono text-2xl text-cyan">{stat.value}</div>
               <div className="mt-1 text-[0.78rem] text-muted">{stat.label}</div>
             </div>
           ))}
+
+          {/* Live clock */}
+          <div className="border-l border-line pl-7">
+            <div className="font-mono text-2xl tabular-nums text-cyan">{timeStr}</div>
+            <div className="mt-1 text-[0.78rem] text-muted">{dateStr}</div>
+          </div>
         </motion.div>
       </motion.div>
     </header>

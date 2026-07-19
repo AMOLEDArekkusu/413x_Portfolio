@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { profile } from "@/content/profile";
@@ -24,6 +24,11 @@ const jetBrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: `${profile.name} — Wireless Systems & Builder`,
   description: profile.lead,
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({

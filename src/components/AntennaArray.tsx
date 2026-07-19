@@ -67,7 +67,7 @@ export function AntennaArray() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute -right-[8%] top-0 h-[640px] w-[640px] opacity-90"
+      className="pointer-events-none absolute -right-[5%] top-0 h-[320px] w-[320px] opacity-40 sm:-right-[8%] sm:h-[640px] sm:w-[640px] sm:opacity-90"
     />
   );
 }

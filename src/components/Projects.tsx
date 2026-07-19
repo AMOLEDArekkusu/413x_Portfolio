@@ -9,7 +9,7 @@ const statusStyle: Record<string, string> = {
 
 export function Projects() {
   return (
-    <section id="projects" className="border-b border-line px-7 py-[88px]">
+    <section id="projects" className="border-b border-line px-5 py-14 sm:px-7 sm:py-[88px]">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <div className="mb-11 max-w-[600px]">
@@ -29,7 +29,7 @@ export function Projects() {
         <div className="flex flex-col gap-px overflow-hidden rounded-[10px] border border-line bg-line">
           {projects.map((project, i) => (
             <Reveal key={project.title} delay={i * 0.05}>
-              <div className="grid grid-cols-1 gap-6 bg-surface p-[30px_28px] transition-colors hover:bg-surface-2 sm:grid-cols-[120px_1fr]">
+              <div className="grid grid-cols-1 gap-5 bg-surface p-5 transition-colors hover:bg-surface-2 sm:grid-cols-[120px_1fr] sm:gap-6 sm:p-[30px_28px]">
                 <div className="pt-0.5 font-mono text-[0.72rem] uppercase tracking-[0.05em] text-cyan sm:self-start">
                   {project.tag}
                 </div>

@@ -1,9 +1,18 @@
+import { BsEnvelope, BsGithub, BsInstagram, BsLinkedin } from "react-icons/bs";
+import { IconType } from "react-icons";
 import { Reveal } from "@/components/Reveal";
 import { socials } from "@/content/profile";
 
+const iconMap: Record<string, IconType> = {
+  "[gh]": BsGithub,
+  "[in]": BsLinkedin,
+  "[ig]": BsInstagram,
+  "[@]": BsEnvelope,
+};
+
 export function Social() {
   return (
-    <section id="social" className="px-7 py-[88px]">
+    <section id="social" className="px-5 py-14 sm:px-7 sm:py-[88px]">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <div className="mb-11 max-w-[600px]">
@@ -28,7 +37,9 @@ export function Social() {
                 rel="noopener noreferrer"
                 className="group flex h-full flex-col gap-2.5 rounded-[10px] border border-line bg-surface p-[22px_18px] transition-all hover:-translate-y-0.5 hover:border-cyan"
               >
-                <div className="font-mono text-[0.8rem] text-cyan">{social.icon}</div>
+                <div className="text-[1.4rem] text-cyan">
+                  {(() => { const Icon = iconMap[social.icon]; return Icon ? <Icon /> : social.icon; })()}
+                </div>
                 <div className="text-base font-semibold">{social.name}</div>
                 <div className="font-mono text-[0.84rem] text-muted">{social.handle}</div>
               </a>

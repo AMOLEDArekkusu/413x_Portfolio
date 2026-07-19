@@ -3,7 +3,7 @@ import { skillGroups } from "@/content/profile";
 
 export function Skills() {
   return (
-    <section id="skills" className="border-b border-line px-7 py-[88px]">
+    <section id="skills" className="border-b border-line px-5 py-14 sm:px-7 sm:py-[88px]">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <div className="mb-11 max-w-[600px]">
@@ -14,7 +14,7 @@ export function Skills() {
           </div>
         </Reveal>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {skillGroups.map((group, i) => (
             <Reveal key={group.category} delay={i * 0.08}>
               <div className="rounded-[10px] border border-line bg-surface p-5">
