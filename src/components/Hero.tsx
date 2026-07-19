@@ -1,96 +1,79 @@
 "use client";
 
 import { motion } from "motion/react";
+import { AntennaArray } from "@/components/AntennaArray";
 import { profile, stats } from "@/content/profile";
 
 const container = {
   hidden: {},
-  show: {
-    transition: { staggerChildren: 0.09, delayChildren: 0.1 },
-  },
+  show: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } },
 };
 
 const item = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 24 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
+    transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const },
   },
 };
 
 export function Hero() {
   return (
-    <section
+    <header
       id="top"
-      className="relative overflow-hidden px-6 pt-32 pb-20 sm:px-10 sm:pt-40"
+      className="relative overflow-hidden border-b border-line px-7 pt-[150px] pb-[90px]"
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-lime/40 blur-3xl sm:h-96 sm:w-96"
-      />
+      <AntennaArray />
 
       <motion.div
         variants={container}
         initial="hidden"
         animate="show"
-        className="relative mx-auto max-w-6xl"
+        className="relative z-10 mx-auto max-w-5xl"
       >
-        <motion.p
-          variants={item}
-          className="mb-6 inline-flex items-center gap-2 rounded-full border border-ink px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.25em]"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          Portfolio — {profile.school}
-        </motion.p>
+        <div className="max-w-2xl">
+          <motion.p variants={item} className="mb-[18px] font-mono text-[0.78rem] uppercase tracking-[0.12em] text-amber">
+            {profile.eyebrow}
+          </motion.p>
 
-        <motion.h1
-          variants={item}
-          className="font-display text-[15vw] font-medium leading-[0.92] tracking-tight sm:text-[8.5rem] lg:text-[9.5rem]"
-        >
-          {profile.name.split(" ")[0]}
-          <br />
-          <span className="italic text-accent">{profile.name.split(" ").slice(1).join(" ")}</span>
-        </motion.h1>
+          <motion.h1
+            variants={item}
+            className="mb-5 font-display text-[clamp(2.3rem,5vw,3.6rem)] font-semibold leading-[1.08] tracking-tight"
+          >
+            {profile.name} {profile.headline} <span className="text-cyan">{profile.headlineAccent}</span>{" "}
+            {profile.headlineTail}
+          </motion.h1>
 
-        <motion.div
-          variants={item}
-          className="mt-10 grid gap-8 sm:mt-14 sm:grid-cols-[1.3fr_1fr] sm:items-end"
-        >
-          <p className="max-w-xl font-display text-2xl leading-snug sm:text-3xl">
-            {profile.tagline}
-          </p>
+          <motion.p variants={item} className="mb-[34px] max-w-[520px] text-[1.08rem] text-muted">
+            {profile.lead}
+          </motion.p>
 
-          <div className="flex flex-col gap-3 font-mono text-sm text-ink-soft sm:items-end sm:text-right">
-            <span>{profile.role}</span>
-            <span>{profile.location}</span>
+          <motion.div variants={item} className="flex flex-wrap gap-3.5">
             <a
-              href={`mailto:${profile.email}`}
-              className="inline-flex items-center gap-2 font-bold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent"
+              href="#projects"
+              className="inline-flex items-center gap-2 rounded-[10px] bg-cyan px-5 py-3 text-[0.92rem] font-medium text-[#06171a] transition-transform hover:-translate-y-px hover:bg-[#5fe0d3]"
             >
-              {profile.email}
+              See the work
             </a>
-          </div>
-        </motion.div>
+            <a
+              href="#social"
+              className="inline-flex items-center gap-2 rounded-[10px] border border-line px-5 py-3 text-[0.92rem] font-medium transition-colors hover:border-cyan hover:text-cyan"
+            >
+              Find me elsewhere
+            </a>
+          </motion.div>
+        </div>
 
-        <motion.div
-          variants={item}
-          className="relative mt-16 grid grid-cols-2 gap-x-6 gap-y-8 border-y border-ink py-8 sm:mt-20 sm:grid-cols-4"
-        >
+        <motion.div variants={item} className="mt-14 flex flex-wrap gap-9">
           {stats.map((stat) => (
             <div key={stat.label}>
-              <p className="font-display text-4xl font-semibold sm:text-5xl">{stat.value}</p>
-              <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-soft">
-                {stat.label}
-              </p>
+              <div className="font-mono text-2xl text-cyan">{stat.value}</div>
+              <div className="mt-1 text-[0.78rem] text-muted">{stat.label}</div>
             </div>
           ))}
-
-          <div className="absolute -right-2 -top-9 hidden rotate-6 items-center justify-center rounded-full bg-ink px-5 py-3 font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-paper shadow-[3px_3px_0_var(--accent)] sm:flex">
-            Open to summer roles
-          </div>
         </motion.div>
       </motion.div>
-    </section>
+    </header>
   );
 }

@@ -4,13 +4,13 @@ A student portfolio site built with Next.js (App Router), TypeScript, Tailwind C
 
 ## Editing content
 
-All copy — name, bio, socials, stats, focus areas, and the work/content grid — lives in one file:
+All copy — name, bio, coursework, stats, projects, skills, and social links — lives in one file:
 
 ```
 src/content/profile.ts
 ```
 
-Edit that file and the whole site updates. Swap the initials block in `src/components/About.tsx` for a real photo by replacing it with an `<Image />` from `next/image`.
+Edit that file and the whole site updates. The social links and email in `socials` are placeholders — swap them for your real profile URLs before publishing.
 
 ## Local development
 

@@ -4,132 +4,109 @@
 // ---------------------------------------------------------------------------
 
 export const profile = {
-  name: "Jamie Alcaraz",
-  pronouns: "she/her",
-  role: "Junior · Communications & Digital Media",
-  school: "State University, Class of 2027",
-  location: "Based in Austin, TX",
-  tagline: "I turn scroll-stopping ideas into stories people actually finish.",
-  bio: "Third-year comms student obsessed with the mechanics of a good feed — pacing, sound, the half-second hook. I run content for two campus orgs, freelance for a handful of small brands, and spend the rest of my time reverse-engineering why certain videos travel and others don't.",
-  email: "hello@jamiealcaraz.com",
-  resumeUrl: "#",
-  avatarInitials: "JA",
+  name: "Yap Yu Jie",
+  alias: "Alex Yap",
+  handle: "413x",
+  machine: "DESKTOP-LMHGNC5",
+  role: "Final-year student, UTAR",
+  eyebrow: "// M×K array, τc = coherence interval",
+  headline: "builds systems that",
+  headlineAccent: "route signal",
+  headlineTail: "— through antennas, code, and networks.",
+  lead: "Final-year student at UTAR working on Massive MIMO for IoT connectivity, with side projects spanning AI runtimes, security tooling, and applied software. Goes by Alex Yap, or just 413x.",
+  email: "you@example.com",
 };
 
 export const stats = [
-  { value: "2.4M", label: "Views generated (12 mo)" },
-  { value: "38K", label: "Followers across platforms" },
-  { value: "60+", label: "Pieces of content shipped" },
-  { value: "6", label: "Brand collaborations" },
+  { value: "5", label: "projects shipped" },
+  { value: "3", label: "optimization objectives, 1 FYP" },
+  { value: "1", label: "hackathon submission" },
+];
+
+export const about = {
+  tag: "01 — About",
+  heading: "Signal processing by day, whatever breaks by night.",
+  paragraphs: [
+    "I'm a student at Universiti Tunku Abdul Rahman (UTAR), currently finishing a Final Year Project on RS-Reuse Massive MIMO for IoT connectivity — balancing low latency, low power, and spectral efficiency through a closed-form SINR framework with MR/ZF combining and channel-inversion power control.",
+    "Outside the FYP, I build things that don't fit neatly into a syllabus: a local-first AI runtime for a hackathon, a gamified Linux & Bash learning app, and forensic-investigation workflows for my ethical hacking coursework. I prefer targeted, working fixes over rewrites, and I'd rather ship a rough dashboard than polish a slide deck.",
+  ],
+};
+
+export const coursework = [
+  { code: "UCCN3084", title: "Ethical Hacking & Digital Forensics" },
+  { code: "UCCD3223", title: "Mobile Applications Development" },
+  { code: "FYP", title: "Massive MIMO for IoT Connectivity" },
+];
+
+export type Project = {
+  tag: string;
+  title: string;
+  description: string;
+  pills: string[];
+  status: "In progress" | "Complete" | "Submitted";
+};
+
+export const projects: Project[] = [
+  {
+    tag: "FYP",
+    title: "Massive MIMO for IoT Connectivity",
+    description:
+      "RS-Reuse framework for IIoT devices, grounded in an IEEE TCCN paper. A MATLAB GUI dashboard visualizes three correlated objectives — latency, power, spectral efficiency — from a closed-form SINR expression, with a full IEEE-format thesis document alongside it.",
+    pills: ["MATLAB", "Signal Processing", "IEEE format"],
+    status: "In progress",
+  },
+  {
+    tag: "Hackathon",
+    title: "GuildHouse — AMD Developer Hackathon ACT II",
+    description:
+      "A local-first, multi-tenant AI runtime where domain assistants are defined as hot-swappable YAML packs, routed through a two-tier confidence-gated pipeline with an append-only audit ledger. Submitted to the Unicorn Track.",
+    pills: ["AI Runtime", "YAML config", "Routing"],
+    status: "Submitted",
+  },
+  {
+    tag: "Web App",
+    title: "Linux & Bash Academy",
+    description:
+      "A gamified React app for learning the command line — four modules, three question types including a live terminal simulator, plus XP, badges, and per-module score tracking.",
+    pills: ["React", "Gamification"],
+    status: "Complete",
+  },
+  {
+    tag: "FYP2",
+    title: "SWIPT Dashboard",
+    description:
+      "A Lyapunov-based adaptive SWIPT system for IoT nodes, rebuilt as a pure MATLAB dashboard with scrollable slider panels and a fixed control strip for live parameter tuning.",
+    pills: ["MATLAB", "SWIPT"],
+    status: "Complete",
+  },
+  {
+    tag: "Coursework",
+    title: "Project Helios",
+    description:
+      "A fictional forensic investigation built for Ethical Hacking & Digital Forensics — a full case backstory, timeline, and steganography artifact, worked through with FTK Imager, Autopsy, Steghide, and ExifTool.",
+    pills: ["Digital Forensics", "Steganography"],
+    status: "In progress",
+  },
+];
+
+export const skillGroups = [
+  {
+    category: "Wireless & Signal",
+    items: ["MATLAB", "Simulink", "Massive MIMO", "SINR modeling"],
+  },
+  {
+    category: "Security & Forensics",
+    items: ["FTK Imager", "Autopsy", "Steghide", "ExifTool"],
+  },
+  {
+    category: "Software & AI",
+    items: ["React", "Python", "LLM routing", "YAML config systems"],
+  },
 ];
 
 export const socials = [
-  { label: "Instagram", handle: "@jamie.creates", href: "#" },
-  { label: "TikTok", handle: "@jamiemakesit", href: "#" },
-  { label: "YouTube", handle: "Jamie Alcaraz", href: "#" },
-  { label: "LinkedIn", handle: "in/jamiealcaraz", href: "#" },
-];
-
-export const focusAreas = [
-  {
-    number: "01",
-    title: "Short-form video",
-    description:
-      "Hooks, pacing, and edits built for the first three seconds — scripted, shot, and cut end to end.",
-  },
-  {
-    number: "02",
-    title: "Content strategy",
-    description:
-      "Calendars, campaign arcs, and platform-specific plans that turn one idea into a week of posts.",
-  },
-  {
-    number: "03",
-    title: "Community & growth",
-    description:
-      "Reading the comments, testing hooks, and tracking what a platform's algorithm actually rewards.",
-  },
-  {
-    number: "04",
-    title: "Brand partnerships",
-    description:
-      "Pitching, negotiating, and delivering campaigns that sound like the creator, not the client.",
-  },
-];
-
-export type FeedPost = {
-  id: string;
-  platform: "Instagram" | "TikTok" | "YouTube";
-  title: string;
-  description: string;
-  metric: string;
-  tag: string;
-};
-
-export const feedPosts: FeedPost[] = [
-  {
-    id: "post-1",
-    platform: "TikTok",
-    title: "Campus move-in week, in 45 seconds",
-    description:
-      "Series recap edited overnight for the orientation team — became the org's highest-performing post of the year.",
-    metric: "1.1M views",
-    tag: "Video series",
-  },
-  {
-    id: "post-2",
-    platform: "Instagram",
-    title: "Small-batch coffee shop rebrand teaser",
-    description:
-      "Three-post carousel plus reel for a local roaster's launch weekend, shot on location.",
-    metric: "24K reach",
-    tag: "Brand partner",
-  },
-  {
-    id: "post-3",
-    platform: "YouTube",
-    title: "\"A week in the life\" vlog format",
-    description:
-      "Long-form pilot testing a slower, narrative-driven format outside the usual short-form cadence.",
-    metric: "48K views",
-    tag: "Format test",
-  },
-  {
-    id: "post-4",
-    platform: "TikTok",
-    title: "Study-with-me livestream series",
-    description:
-      "Recurring weekly stream that grew a small, consistent community during finals season.",
-    metric: "312K views",
-    tag: "Community",
-  },
-  {
-    id: "post-5",
-    platform: "Instagram",
-    title: "Student org recruitment push",
-    description:
-      "Meme-forward carousel that quadrupled applications over the previous semester's cycle.",
-    metric: "9.8K likes",
-    tag: "Campaign",
-  },
-  {
-    id: "post-6",
-    platform: "YouTube",
-    title: "Behind the algorithm: a mini explainer",
-    description:
-      "Video essay breaking down platform pacing for a comms class final project.",
-    metric: "15K views",
-    tag: "Personal project",
-  },
-];
-
-export const tickerWords = [
-  "Content Strategy",
-  "Short-Form Video",
-  "Copywriting",
-  "Community Management",
-  "Analytics",
-  "Brand Voice",
-  "Photography",
-  "Editing",
+  { icon: "[gh]", name: "GitHub", handle: `@${profile.handle}`, href: "#" },
+  { icon: "[in]", name: "LinkedIn", handle: "yap-yu-jie", href: "#" },
+  { icon: "[ig]", name: "Instagram", handle: `@${profile.handle}`, href: "#" },
+  { icon: "[@]", name: "Email", handle: profile.email, href: `mailto:${profile.email}` },
 ];

@@ -1,58 +1,47 @@
 import { Reveal } from "@/components/Reveal";
-import { profile } from "@/content/profile";
-
-const facts = [
-  { label: "Role", value: profile.role },
-  { label: "School", value: profile.school },
-  { label: "Location", value: profile.location },
-  { label: "Pronouns", value: profile.pronouns },
-];
+import { about, coursework } from "@/content/profile";
 
 export function About() {
   return (
-    <section id="about" className="px-6 py-24 sm:px-10 sm:py-32">
-      <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+    <section id="about" className="border-b border-line px-7 py-[88px]">
+      <div className="mx-auto max-w-5xl">
         <Reveal>
-          <div className="relative aspect-[4/5] w-full max-w-sm rounded-[2rem] border-2 border-ink bg-ink text-paper">
-            <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-              <span className="font-display text-8xl italic">{profile.avatarInitials}</span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-paper/60">
-                Swap this block for a photo
-              </span>
-            </div>
-            <div className="absolute -bottom-5 -left-5 rotate-[-8deg] rounded-full bg-lime px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.15em] text-ink shadow-[3px_3px_0_var(--ink)]">
-              {profile.pronouns}
-            </div>
+          <div className="mb-11 max-w-[600px]">
+            <p className="mb-2.5 font-mono text-[0.76rem] uppercase tracking-[0.12em] text-muted">
+              {about.tag}
+            </p>
+            <h2 className="font-display text-[1.9rem] font-semibold">{about.heading}</h2>
           </div>
         </Reveal>
 
-        <div>
+        <div className="grid gap-12 sm:grid-cols-[1.2fr_1fr]">
           <Reveal>
-            <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.25em] text-ink-soft">
-              01 — About
-            </p>
-            <h2 className="max-w-2xl font-display text-4xl leading-[1.08] sm:text-5xl">
-              A student who treats the feed like a design system, not an accident.
-            </h2>
+            <div>
+              {about.paragraphs.map((paragraph, i) => (
+                <p key={i} className="mb-4 text-[#c4cdd6]">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
           </Reveal>
 
           <Reveal delay={0.1}>
-            <p className="mt-6 max-w-xl font-mono text-sm leading-relaxed text-ink-soft sm:text-base">
-              {profile.bio}
-            </p>
-          </Reveal>
-
-          <Reveal delay={0.15}>
-            <dl className="mt-10 grid gap-x-8 gap-y-4 border-t border-ink pt-6 sm:grid-cols-2">
-              {facts.map((fact) => (
-                <div key={fact.label} className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
-                  <dt className="font-mono text-[11px] uppercase tracking-[0.15em] text-ink-soft">
-                    {fact.label}
-                  </dt>
-                  <dd className="font-mono text-sm font-bold">{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="rounded-[10px] border border-line bg-surface p-[22px]">
+              <h3 className="mb-3.5 font-mono text-[0.95rem] uppercase tracking-[0.06em] text-amber">
+                Coursework
+              </h3>
+              <ul>
+                {coursework.map((course, i) => (
+                  <li
+                    key={course.code}
+                    className={`py-2.5 text-[0.9rem] text-muted ${i !== 0 ? "border-t border-line" : ""}`}
+                  >
+                    <span className="mb-0.5 block text-[0.94rem] text-fg">{course.code}</span>
+                    {course.title}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </Reveal>
         </div>
       </div>
