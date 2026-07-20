@@ -41,7 +41,7 @@ export function Social() {
                   {(() => { const Icon = iconMap[social.icon]; return Icon ? <Icon /> : social.icon; })()}
                 </div>
                 <div className="text-base font-semibold">{social.name}</div>
-                <div className="font-mono text-[0.84rem] text-muted">{social.handle}</div>
+                <div className="w-full break-all font-mono text-[0.84rem] text-muted">{social.handle}</div>
               </a>
             </Reveal>
           ))}
