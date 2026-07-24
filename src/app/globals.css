@@ -1,14 +1,50 @@
 @import "tailwindcss";
 
+@variant dark (&:where(.dark, .dark *));
+
 :root {
+  /* light glass shell */
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --surface-2: #f4f6fa;
+  --line: #d9e0e9;
+  --fg: #10151b;
+  --muted: #5a6472;
+
+  /* signal accent — deep enough for text/icons on light glass */
+  --cyan: #0d8a80;
+  --amber: #b8631a;
+  --violet: #5b52c9;
+
+  /* bright decorative variants, used only on dark "radar" surfaces */
+  --cyan-glow: #4fd1c5;
+  --amber-glow: #f2a65a;
+  --violet-glow: #a79cff;
+
+  /* nested dark panel — bridges old terminal identity into the new shell */
+  --ink: #0b0f14;
+  --ink-2: #141b24;
+  --ink-line: #233040;
+}
+
+/* ── Dark theme ───────────────────────────────────────────────── */
+.dark {
   --bg: #0b0f14;
-  --surface: #121821;
-  --surface-2: #182130;
+  --surface: #141b24;
+  --surface-2: #1a2433;
   --line: #233040;
-  --fg: #e8edf2;
-  --muted: #7c8b99;
+  --fg: #e8edf3;
+  --muted: #7a8ea6;
+
+  /* accents stay vivid on dark */
   --cyan: #4fd1c5;
   --amber: #f2a65a;
+  --violet: #a79cff;
+
+  /* glow variants stay the same */
+  --cyan-glow: #4fd1c5;
+  --amber-glow: #f2a65a;
+  --violet-glow: #a79cff;
 }
 
 @theme inline {
@@ -20,6 +56,13 @@
   --color-muted: var(--muted);
   --color-cyan: var(--cyan);
   --color-amber: var(--amber);
+  --color-violet: var(--violet);
+  --color-cyan-glow: var(--cyan-glow);
+  --color-amber-glow: var(--amber-glow);
+  --color-violet-glow: var(--violet-glow);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-line: var(--ink-line);
   --font-display: var(--font-display);
   --font-mono: var(--font-mono);
   --font-sans: var(--font-body);
@@ -27,32 +70,74 @@
 
 html {
   background: var(--bg);
-  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
-  background: var(--cyan);
+  background: var(--cyan-glow);
   color: #06171a;
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--line);
+  background: rgba(16, 21, 27, 0.15);
+  border-radius: 999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(232, 237, 243, 0.15);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--cyan);
+  background: rgba(16, 21, 27, 0.28);
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 237, 243, 0.28);
+}
+
+/* animated gradient-mesh wallpaper — no external imagery */
+.wallpaper {
+  background-image:
+    radial-gradient(38rem 30rem at 12% 8%, rgba(79, 209, 197, 0.22), transparent 60%),
+    radial-gradient(34rem 28rem at 88% 18%, rgba(167, 156, 255, 0.18), transparent 60%),
+    radial-gradient(40rem 34rem at 50% 100%, rgba(242, 166, 90, 0.14), transparent 60%),
+    linear-gradient(180deg, #f3f5f9 0%, #eef1f6 100%);
+  background-size: 140% 140%, 140% 140%, 140% 140%, 100% 100%;
+  animation: wallpaper-drift 26s ease-in-out infinite alternate;
+  transition: background 0.4s ease;
+}
+
+.dark .wallpaper {
+  background-image:
+    radial-gradient(38rem 30rem at 12% 8%, rgba(79, 209, 197, 0.12), transparent 60%),
+    radial-gradient(34rem 28rem at 88% 18%, rgba(167, 156, 255, 0.10), transparent 60%),
+    radial-gradient(40rem 34rem at 50% 100%, rgba(242, 166, 90, 0.08), transparent 60%),
+    linear-gradient(180deg, #141b24 0%, #0b0f14 100%);
+}
+
+@keyframes wallpaper-drift {
+  0% { background-position: 0% 0%, 100% 0%, 50% 100%, 0 0; }
+  100% { background-position: 8% 12%, 92% 14%, 42% 92%, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper { animation: none; }
+}
+
+.window-shadow {
+  box-shadow:
+    0 40px 90px -25px rgba(16, 21, 27, 0.28),
+    0 20px 45px -25px rgba(16, 21, 27, 0.22);
 }
 
 .signal-divider {

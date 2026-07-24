@@ -2,7 +2,7 @@
 
 # 413x Portfolio
 
-**A modern, animated personal portfolio — built to impress.**
+**A macOS-inspired animated portfolio — built to impress.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-v16-black?logo=next.js&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -17,7 +17,7 @@
 
 ## 📖 Overview
 
-**413x Portfolio** is a student developer portfolio site built with the Next.js App Router. It features smooth page animations powered by [Motion](https://motion.dev), a fully typed content layer in TypeScript, and utility-first styling with Tailwind CSS v4.
+**413x Portfolio** is a personal portfolio site built with the Next.js App Router. It mimics a macOS-style desktop environment — complete with a menu bar, animated dock, draggable app windows, sidebars, and a dark/light theme toggle — powered by [Motion](https://motion.dev) animations and Tailwind CSS v4.
 
 All personal content — name, bio, coursework, stats, projects, skills, and social links — is centralized in a **single configuration file**, making customization fast and straightforward.
 
@@ -33,6 +33,7 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 | [Tailwind CSS](https://tailwindcss.com/) | v4 | Utility-first styling |
 | [Motion](https://motion.dev/) | v12 | Animations & transitions |
 | [React Icons](https://react-icons.github.io/react-icons/) | v5 | Icon library |
+| [Google Fonts](https://fonts.google.com/) | — | Space Grotesk · Manrope · JetBrains Mono |
 
 ---
 
@@ -41,12 +42,39 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 ```
 413x_Portfolio/
 ├── src/
-│   ├── app/            # Next.js App Router pages & layouts
-│   ├── components/     # Reusable UI components (Nav, Social, etc.)
-│   └── content/
-│       └── profile.ts  # ⭐ Single source of truth for all content
-├── public/             # Static assets
-├── next.config.js      # Next.js configuration
+│   ├── app/
+│   │   ├── globals.css       # Global styles & Tailwind theme tokens
+│   │   ├── layout.tsx        # Root layout, fonts & metadata
+│   │   └── page.tsx          # Entry page
+│   ├── components/
+│   │   ├── AntennaArray.tsx  # Decorative antenna SVG animation
+│   │   ├── shell/            # macOS-style UI shell
+│   │   │   ├── MenuBar.tsx       # Top menu bar (clock, theme toggle, battery)
+│   │   │   ├── Dock.tsx          # Animated bottom dock
+│   │   │   ├── Sidebar.tsx       # Navigation sidebar
+│   │   │   ├── TitleBar.tsx      # Window title bar (traffic lights)
+│   │   │   ├── StatusBar.tsx     # Bottom status bar
+│   │   │   ├── PortfolioApp.tsx  # Main windowed app container
+│   │   │   ├── PortfolioIcon.tsx # Dock icon component
+│   │   │   ├── MobileHeader.tsx  # Mobile-only header
+│   │   │   ├── MobileHome.tsx    # Mobile-only home view
+│   │   │   ├── MobileNav.tsx     # Mobile-only navigation
+│   │   │   └── tabs.ts           # Tab/panel definitions
+│   │   └── panels/           # Content panels (rendered inside the app window)
+│   │       ├── DashboardPanel.tsx   # 🏠 Home / hero dashboard
+│   │       ├── AcademicPanel.tsx    # 📚 Coursework & FYP
+│   │       ├── ProjectsPanel.tsx    # 🚀 Projects showcase
+│   │       ├── SkillsPanel.tsx      # 🧰 Skills & tools
+│   │       └── ElsewherePanel.tsx   # 🔗 Social links
+│   ├── content/
+│   │   └── profile.ts        # ⭐ Single source of truth for all content
+│   └── lib/
+│       ├── useTheme.ts       # Dark/light theme hook (persists to localStorage)
+│       ├── useClock.ts       # Live clock hook (used in MenuBar)
+│       └── initials.ts       # Helper to derive initials from a name
+├── public/                   # Static assets
+├── next.config.js            # Next.js configuration
+├── postcss.config.mjs        # PostCSS / Tailwind v4 config
 └── package.json
 ```
 
@@ -62,15 +90,16 @@ src/content/profile.ts
 
 Edit this file and the entire site updates automatically. The file controls:
 
-- 👤 **Name & Bio** — Your display name and personal introduction
-- 📚 **Coursework** — Relevant courses or certifications
-- 📊 **Stats** — Key metrics or highlights
-- 🚀 **Projects** — Showcase your work
-- 🧰 **Skills** — Technologies and tools
-- 🔗 **Social Links** — Links to your profiles
+- 👤 **Name & Bio** — Display name, alias, handle, machine name, role, and intro copy
+- 📖 **About** — Extended bio paragraphs shown in the dashboard
+- 📚 **Coursework** — Relevant courses and certifications
+- 📊 **Stats** — Key metrics shown on the dashboard
+- 🚀 **Projects** — Showcase cards with tag, title, description, tech pills, and status
+- 🧰 **Skills** — Skill groups organized by category
+- 🔗 **Social Links** — GitHub, LinkedIn, Instagram, and Email
 
 > [!IMPORTANT]
-> The `socials` array in `profile.ts` contains **placeholder URLs**. Replace them with your real profile links and email address before publishing.
+> The `socials` array in `profile.ts` contains **your real profile links**. Review and update them before publishing if you fork this project.
 
 ---
 
@@ -85,8 +114,8 @@ Edit this file and the entire site updates automatically. The file controls:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<your-username>/<repo-name>.git
-cd <repo-name>
+git clone https://github.com/AMOLEDArekkusu/413x_Portfolio.git
+cd 413x_Portfolio
 
 # 2. Install dependencies
 npm install
@@ -114,7 +143,7 @@ This is a standard Next.js app — **Vercel** is the recommended platform and re
 
 ### Option A — Vercel Dashboard *(Recommended)*
 
-1. Push this repository to GitHub (see [Pushing to GitHub](#-pushing-to-github) below).
+1. Push this repository to GitHub (or it's already there).
 2. Go to [vercel.com/new](https://vercel.com/new), sign in, and import your GitHub repository.
 3. Keep all defaults (Framework Preset: **Next.js**) and click **Deploy**.
 4. Every push to `main` will trigger an automatic redeployment.
@@ -133,18 +162,6 @@ vercel
 
 # Promote to production
 vercel --prod
-```
-
----
-
-## 🔗 Pushing to GitHub
-
-If you haven't linked a remote repository yet:
-
-```bash
-git remote add origin https://github.com/<your-username>/<repo-name>.git
-git branch -M main
-git push -u origin main
 ```
 
 ---
