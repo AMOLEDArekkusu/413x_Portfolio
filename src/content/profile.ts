@@ -103,6 +103,6 @@ export const skillGroups = [
 export const socials = [
   { icon: "[gh]", name: "GitHub", handle: "AMOLEDArekkusu", href: "https://github.com/AMOLEDArekkusu" },
   { icon: "[in]", name: "LinkedIn", handle: "yap-yu-jie", href: "https://www.linkedin.com/in/yu-jie-yap-110706253/" },
-  { icon: "[ig]", name: "Instagram", handle: "413xy4p_6ol", href: "https://www.instagram.com/413xy4p_6ol/" },
+  { icon: "[ig]", name: "Instagram", handle: "413x_y4p.official", href: "https://www.instagram.com/413x_y4p.official/" },
   { icon: "[@]", name: "Email", handle: profile.email, href: `mailto:${profile.email}` },
 ];

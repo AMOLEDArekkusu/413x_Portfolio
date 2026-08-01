@@ -14,7 +14,7 @@ export function Sidebar({
   onSelect: (tab: TabId) => void;
 }) {
   return (
-    <aside className="hidden w-64 shrink-0 flex-col gap-6 border-r border-line/70 bg-white/25 dark:bg-white/3 p-4 md:flex">
+    <aside className="hidden w-64 shrink-0 flex-col gap-6 border-r border-line bg-surface p-4 md:flex">
       <section>
         <h3 className="mb-2 px-2 font-mono text-[10.5px] font-bold uppercase tracking-widest text-muted/70">
           Favorites
@@ -27,12 +27,15 @@ export function Sidebar({
               <li key={tab.id}>
                 <button
                   onClick={() => onSelect(tab.id)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left transition-colors ${
+                  className={`flex w-full items-center gap-2.5 rounded-[3px] border px-3 py-1.5 text-left transition-colors ${
                     active
-                      ? "bg-cyan/12 text-cyan"
-                      : "text-muted hover:bg-white/50 dark:hover:bg-white/8 hover:text-fg"
+                      ? "border-cyan/30 bg-cyan/8 text-cyan"
+                      : "border-transparent text-muted hover:border-line hover:bg-surface-2 hover:text-fg"
                   }`}
                 >
+                  <span className={`w-3 font-mono text-[13px] ${active ? "text-cyan" : "text-transparent"}`}>
+                    &gt;
+                  </span>
                   <Icon className="text-[16px]" />
                   <span className="text-sm font-medium">{tab.label}</span>
                 </button>
@@ -53,7 +56,7 @@ export function Sidebar({
                 onClick={() => onSelect("skills")}
                 className="flex items-center gap-2 text-sm text-muted transition-colors hover:text-fg"
               >
-                <span className={`h-2.5 w-2.5 rounded-full ${tagColors[i % tagColors.length]}`} />
+                <span className={`h-2 w-2 rounded-[1px] ${tagColors[i % tagColors.length]}`} />
                 {group.category}
               </button>
             </li>
@@ -61,8 +64,10 @@ export function Sidebar({
         </ul>
       </section>
 
-      <div className="mt-auto rounded-xl border border-white/50 dark:border-white/10 bg-white/30 dark:bg-white/5 p-4">
-        <p className="mb-2.5 text-xs font-bold text-fg">Contact</p>
+      <div className="mt-auto rounded-md border border-line bg-surface-2 p-4">
+        <p className="mb-2.5 font-mono text-xs font-bold uppercase tracking-wide text-fg">
+          &gt; contact
+        </p>
         <div className="space-y-2">
           <a
             href={`mailto:${profile.email}`}

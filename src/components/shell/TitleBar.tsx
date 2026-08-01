@@ -15,31 +15,31 @@ export function TitleBar({
   onToggleMaximize: () => void;
 }) {
   return (
-    <header className="hidden h-14 shrink-0 items-center justify-between border-b border-line/70 px-6 md:flex">
-      <div className="group flex w-40 items-center gap-2">
+    <header className="hidden h-14 shrink-0 items-center justify-between border-b border-line px-6 md:flex">
+      <div className="flex w-40 items-center gap-1.5">
         <button
           onClick={onClose}
           aria-label="Close"
-          className="flex h-3 w-3 items-center justify-center rounded-full border border-black/10 bg-[#FF5F56]"
+          className="flex h-5 w-5 items-center justify-center rounded-[3px] border border-line text-muted transition-colors hover:border-[#ff4d5e] hover:text-[#ff4d5e]"
         >
-          <BsX className="text-[8px] text-[#4d0000] opacity-0 group-hover:opacity-100" />
+          <BsX className="text-[11px]" />
         </button>
         <button
           onClick={onClose}
           aria-label="Minimize"
-          className="flex h-3 w-3 items-center justify-center rounded-full border border-black/10 bg-[#FFBD2E]"
+          className="flex h-5 w-5 items-center justify-center rounded-[3px] border border-line text-muted transition-colors hover:border-amber hover:text-amber"
         >
-          <BsDash className="text-[8px] text-[#5c3d00] opacity-0 group-hover:opacity-100" />
+          <BsDash className="text-[11px]" />
         </button>
         <button
           onClick={onToggleMaximize}
           aria-label={maximized ? "Restore" : "Maximize"}
-          className="flex h-3 w-3 items-center justify-center rounded-full border border-black/10 bg-[#27C93F]"
+          className="flex h-5 w-5 items-center justify-center rounded-[3px] border border-line text-muted transition-colors hover:border-cyan hover:text-cyan"
         >
           {maximized ? (
-            <BsArrowsAngleContract className="text-[7px] text-[#0a3d0a] opacity-0 group-hover:opacity-100" />
+            <BsArrowsAngleContract className="text-[9px]" />
           ) : (
-            <BsArrowsAngleExpand className="text-[7px] text-[#0a3d0a] opacity-0 group-hover:opacity-100" />
+            <BsArrowsAngleExpand className="text-[9px]" />
           )}
         </button>
       </div>

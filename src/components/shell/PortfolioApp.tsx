@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { MenuBar } from "@/components/shell/MenuBar";
 import { Dock } from "@/components/shell/Dock";
@@ -10,6 +10,7 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { StatusBar } from "@/components/shell/StatusBar";
 import { MobileHeader } from "@/components/shell/MobileHeader";
 import { MobileNav } from "@/components/shell/MobileNav";
+import { MobileControlCenter } from "@/components/shell/MobileControlCenter";
 import type { TabId } from "@/components/shell/tabs";
 import { DashboardPanel } from "@/components/panels/DashboardPanel";
 import { ProjectsPanel } from "@/components/panels/ProjectsPanel";
@@ -21,31 +22,34 @@ export function PortfolioApp() {
   const [activeTab, setActiveTab] = useState<TabId>("dashboard");
   const [open, setOpen] = useState(false);
   const [maximized, setMaximized] = useState(false);
+  const [ccOpen, setCcOpen] = useState(false);
 
   const close = () => setOpen(false);
   const launchTab = (tab: TabId) => {
     setActiveTab(tab);
     setOpen(true);
   };
+  const openControlCenter = useCallback(() => setCcOpen(true), []);
+  const closeControlCenter = useCallback(() => setCcOpen(false), []);
 
   return (
     <div className="wallpaper relative min-h-[100dvh] w-full md:flex md:items-center md:justify-center md:p-8">
       <MenuBar appOpen={open} />
       <Dock open={open} onOpen={() => setOpen(true)} onLaunchTab={launchTab} />
-      {!open && <MobileHome onOpen={() => setOpen(true)} />}
+      {!open && <MobileHome onOpen={() => setOpen(true)} onControlCenter={openControlCenter} />}
 
       <AnimatePresence>
         {open && (
           <motion.main
-            initial={{ opacity: 0, scale: 0.35, y: 220 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.35, y: 220 }}
-            transition={{ type: "spring", stiffness: 260, damping: 26 }}
+            initial={{ opacity: 0, scaleY: 0.04, scaleX: 0.9, y: 140 }}
+            animate={{ opacity: 1, scaleY: 1, scaleX: 1, y: 0 }}
+            exit={{ opacity: 0, scaleY: 0.04, scaleX: 0.9, y: 140 }}
+            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
             style={{ transformOrigin: "bottom center" }}
-            className={`relative z-40 flex h-[100dvh] w-full flex-col overflow-hidden bg-white/35 backdrop-blur-2xl dark:bg-white/5 md:mt-7 ${
+            className={`relative z-40 flex h-[100dvh] w-full flex-col overflow-hidden bg-surface md:mt-7 ${
               maximized
                 ? "md:h-[calc(100dvh-1.75rem)] md:max-w-full md:rounded-none md:border-0"
-                : "md:h-[min(820px,calc(100dvh-11rem))] md:max-w-[1200px] md:rounded-[28px] md:border md:border-white/50 dark:md:border-white/10 md:window-shadow"
+                : "md:h-[min(820px,calc(100dvh-11rem))] md:max-w-[1200px] md:rounded-lg md:border md:border-line md:window-shadow"
             }`}
           >
             <TitleBar
@@ -54,7 +58,7 @@ export function PortfolioApp() {
               onClose={close}
               onToggleMaximize={() => setMaximized((m) => !m)}
             />
-            <MobileHeader activeTab={activeTab} onClose={close} />
+            <MobileHeader activeTab={activeTab} onClose={close} onControlCenter={openControlCenter} />
 
             <div className="flex flex-1 overflow-hidden">
               <Sidebar activeTab={activeTab} onSelect={setActiveTab} />
@@ -84,6 +88,8 @@ export function PortfolioApp() {
       </AnimatePresence>
 
       {open && <MobileNav activeTab={activeTab} onSelect={setActiveTab} />}
+
+      <MobileControlCenter open={ccOpen} onClose={closeControlCenter} />
     </div>
   );
 }

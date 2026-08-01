@@ -29,7 +29,9 @@ export function ElsewherePanel() {
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
           04 — Elsewhere
         </p>
-        <h2 className="font-display text-2xl font-bold text-fg">Find me on the network.</h2>
+        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">
+          Find me on the network.
+        </h2>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -42,9 +44,9 @@ export function ElsewherePanel() {
               href={social.href}
               target={social.href.startsWith("mailto:") ? undefined : "_blank"}
               rel="noopener noreferrer"
-              className="group flex flex-col gap-3 rounded-2xl border border-white/50 dark:border-white/10 bg-white/40 dark:bg-white/5 p-5 backdrop-blur-xl transition-all hover:-translate-y-1 hover:border-cyan/40"
+              className="group flex flex-col gap-3 rounded-md border border-line bg-surface p-5 transition-all hover:-translate-y-1 hover:border-cyan/40"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-cyan/10 text-lg text-cyan">
+              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-cyan/25 bg-cyan/8 text-lg text-cyan">
                 {Icon ? <Icon /> : social.icon}
               </div>
               <div className="text-sm font-bold text-fg">{social.name}</div>

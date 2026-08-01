@@ -14,9 +14,9 @@ const item = {
 };
 
 const accents = [
-  { dot: "bg-cyan", ring: "border-cyan/20", chip: "bg-cyan/8 text-fg" },
-  { dot: "bg-violet", ring: "border-violet/20", chip: "bg-violet/8 text-fg" },
-  { dot: "bg-amber", ring: "border-amber/20", chip: "bg-amber/8 text-fg" },
+  { dot: "bg-cyan", ring: "border-cyan/25", text: "text-cyan" },
+  { dot: "bg-violet", ring: "border-violet/25", text: "text-violet" },
+  { dot: "bg-amber", ring: "border-amber/25", text: "text-amber" },
 ];
 
 export function SkillsPanel() {
@@ -26,7 +26,7 @@ export function SkillsPanel() {
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
           03 — Skills
         </p>
-        <h2 className="font-display text-2xl font-bold text-fg">The toolbox.</h2>
+        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">The toolbox.</h2>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -36,17 +36,20 @@ export function SkillsPanel() {
             <motion.div
               key={group.category}
               variants={item}
-              className={`rounded-2xl border bg-white/40 dark:bg-white/5 p-5 backdrop-blur-xl ${accent.ring}`}
+              className={`rounded-md border bg-surface p-5 ${accent.ring}`}
             >
               <div className="mb-3.5 flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${accent.dot}`} />
+                <span className={`h-2 w-2 rounded-[1px] ${accent.dot}`} />
                 <h4 className="font-mono text-[0.78rem] font-semibold uppercase tracking-[0.06em] text-fg">
                   {group.category}
                 </h4>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
                 {group.items.map((skill) => (
-                  <span key={skill} className={`rounded-md px-2.5 py-1.5 text-[0.8rem] ${accent.chip}`}>
+                  <span
+                    key={skill}
+                    className={`font-mono text-[0.78rem] ${accent.text} before:content-['['] before:text-line after:content-[']'] after:text-line`}
+                  >
                     {skill}
                   </span>
                 ))}

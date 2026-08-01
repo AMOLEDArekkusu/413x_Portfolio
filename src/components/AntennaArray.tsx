@@ -42,7 +42,7 @@ export function AntennaArray() {
           const alpha = 0.12 + wave * 0.55;
           ctx!.beginPath();
           ctx!.arc(x, y, r, 0, Math.PI * 2);
-          ctx!.fillStyle = `rgba(79, 209, 197, ${alpha})`;
+          ctx!.fillStyle = `rgba(57, 255, 136, ${alpha})`;
           ctx!.fill();
         }
       }

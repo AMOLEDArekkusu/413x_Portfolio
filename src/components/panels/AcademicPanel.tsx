@@ -27,7 +27,7 @@ export function AcademicPanel() {
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
           {about.tag}
         </p>
-        <h2 className="font-display text-2xl font-bold text-fg">{about.heading}</h2>
+        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">{about.heading}</h2>
       </div>
 
       <motion.div variants={item} className="mb-8 max-w-2xl space-y-4">
@@ -38,9 +38,9 @@ export function AcademicPanel() {
         ))}
       </motion.div>
 
-      <motion.div variants={item} className="rounded-2xl border border-white/50 dark:border-white/10 bg-white/40 dark:bg-white/5 p-6 backdrop-blur-xl">
+      <motion.div variants={item} className="rounded-md border border-line bg-surface p-6">
         <h3 className="mb-5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-fg">
-          Academic Path
+          &gt; academic_path
         </h3>
         <div className="space-y-0">
           {coursework.map((course, i) => {
@@ -49,7 +49,7 @@ export function AcademicPanel() {
             return (
               <div key={course.code} className="relative flex gap-4">
                 <div className="flex flex-col items-center">
-                  <div className="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-cyan/20 bg-cyan/10 text-cyan">
+                  <div className="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-cyan/25 bg-cyan/8 text-cyan">
                     <Icon className="text-[18px]" />
                   </div>
                   {!last && <div className="w-0.5 flex-1 bg-line" />}

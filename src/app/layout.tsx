@@ -1,24 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, Manrope, JetBrains_Mono } from "next/font/google";
+import { VT323, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { profile } from "@/content/profile";
 
-const spaceGrotesk = Space_Grotesk({
+// VT323 mimics an old 8x16 CRT terminal glyph — used only for large display
+// text, where its pixel character reads as intentional rather than a bug.
+const vt323 = VT323({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400"],
 });
 
-const manrope = Manrope({
-  variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const jetBrainsMono = JetBrains_Mono({
+const plexMono = IBM_Plex_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -39,7 +35,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${manrope.variable} ${jetBrainsMono.variable}`}
+      className={`${vt323.variable} ${plexMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-full antialiased" suppressHydrationWarning>{children}</body>

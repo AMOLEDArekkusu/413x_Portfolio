@@ -3,48 +3,48 @@
 @variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* light glass shell */
-  --bg: #eef1f6;
-  --surface: #ffffff;
-  --surface-2: #f4f6fa;
-  --line: #d9e0e9;
-  --fg: #10151b;
-  --muted: #5a6472;
+  /* daylight terminal — warm teletype paper, dark ink */
+  --bg: #eae4d3;
+  --surface: #f6f1e4;
+  --surface-2: #ede6d2;
+  --line: #cfc2a0;
+  --fg: #1a2018;
+  --muted: #6b6249;
 
-  /* signal accent — deep enough for text/icons on light glass */
-  --cyan: #0d8a80;
-  --amber: #b8631a;
-  --violet: #5b52c9;
+  /* ink accents — deep enough to read on paper */
+  --cyan: #0f7a44;
+  --amber: #a15c00;
+  --violet: #a01458;
 
-  /* bright decorative variants, used only on dark "radar" surfaces */
-  --cyan-glow: #4fd1c5;
-  --amber-glow: #f2a65a;
-  --violet-glow: #a79cff;
+  /* bright decorative variants, used only on dark "ink" surfaces regardless of theme */
+  --cyan-glow: #39ff88;
+  --amber-glow: #ffb300;
+  --violet-glow: #ff3f8f;
 
-  /* nested dark panel — bridges old terminal identity into the new shell */
-  --ink: #0b0f14;
-  --ink-2: #141b24;
-  --ink-line: #233040;
+  /* nested dark panel — the CRT identity, constant across both themes */
+  --ink: #06090a;
+  --ink-2: #0b1210;
+  --ink-line: #1c2b20;
 }
 
-/* ── Dark theme ───────────────────────────────────────────────── */
+/* ── Dark theme — phosphor-on-black CRT ──────────────────────── */
 .dark {
-  --bg: #0b0f14;
-  --surface: #141b24;
-  --surface-2: #1a2433;
-  --line: #233040;
-  --fg: #e8edf3;
-  --muted: #7a8ea6;
+  --bg: #050706;
+  --surface: #0a0f0d;
+  --surface-2: #0f1613;
+  --line: #1c2b20;
+  --fg: #d3f5df;
+  --muted: #6f9280;
 
   /* accents stay vivid on dark */
-  --cyan: #4fd1c5;
-  --amber: #f2a65a;
-  --violet: #a79cff;
+  --cyan: #39ff88;
+  --amber: #ffb300;
+  --violet: #ff3f8f;
 
   /* glow variants stay the same */
-  --cyan-glow: #4fd1c5;
-  --amber-glow: #f2a65a;
-  --violet-glow: #a79cff;
+  --cyan-glow: #39ff88;
+  --amber-glow: #ffb300;
+  --violet-glow: #ff3f8f;
 }
 
 @theme inline {
@@ -65,7 +65,7 @@
   --color-ink-line: var(--ink-line);
   --font-display: var(--font-display);
   --font-mono: var(--font-mono);
-  --font-sans: var(--font-body);
+  --font-sans: var(--font-mono);
 }
 
 html {
@@ -80,7 +80,7 @@ body {
 
 ::selection {
   background: var(--cyan-glow);
-  color: #06171a;
+  color: #04140a;
 }
 
 ::-webkit-scrollbar {
@@ -91,57 +91,90 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(16, 21, 27, 0.15);
-  border-radius: 999px;
+  background: rgba(26, 32, 24, 0.18);
+  border-radius: 2px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(232, 237, 243, 0.15);
-  border-radius: 999px;
+  background: rgba(211, 245, 223, 0.16);
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 21, 27, 0.28);
+  background: rgba(26, 32, 24, 0.32);
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(232, 237, 243, 0.28);
+  background: rgba(211, 245, 223, 0.3);
 }
 
-/* animated gradient-mesh wallpaper — no external imagery */
+/* graph-paper grid + a faint phosphor bloom — no external imagery */
 .wallpaper {
+  background-color: var(--bg);
   background-image:
-    radial-gradient(38rem 30rem at 12% 8%, rgba(79, 209, 197, 0.22), transparent 60%),
-    radial-gradient(34rem 28rem at 88% 18%, rgba(167, 156, 255, 0.18), transparent 60%),
-    radial-gradient(40rem 34rem at 50% 100%, rgba(242, 166, 90, 0.14), transparent 60%),
-    linear-gradient(180deg, #f3f5f9 0%, #eef1f6 100%);
-  background-size: 140% 140%, 140% 140%, 140% 140%, 100% 100%;
-  animation: wallpaper-drift 26s ease-in-out infinite alternate;
-  transition: background 0.4s ease;
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    radial-gradient(60rem 40rem at 50% -10%, rgba(57, 255, 136, 0.05), transparent 60%);
+  background-size: 44px 44px, 44px 44px, 100% 100%;
+  background-position: -1px -1px, -1px -1px, 0 0;
+  opacity: 1;
 }
 
 .dark .wallpaper {
   background-image:
-    radial-gradient(38rem 30rem at 12% 8%, rgba(79, 209, 197, 0.12), transparent 60%),
-    radial-gradient(34rem 28rem at 88% 18%, rgba(167, 156, 255, 0.10), transparent 60%),
-    radial-gradient(40rem 34rem at 50% 100%, rgba(242, 166, 90, 0.08), transparent 60%),
-    linear-gradient(180deg, #141b24 0%, #0b0f14 100%);
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px),
+    radial-gradient(60rem 40rem at 50% -10%, rgba(57, 255, 136, 0.07), transparent 60%);
 }
 
-@keyframes wallpaper-drift {
-  0% { background-position: 0% 0%, 100% 0%, 50% 100%, 0 0; }
-  100% { background-position: 8% 12%, 92% 14%, 42% 92%, 0 0; }
+/* full-viewport scanline sweep — the whole page reads as one CRT tube */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.5) 0px,
+    rgba(0, 0, 0, 0.5) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.035;
+  animation: crt-flicker 7s steps(1) infinite;
+}
+
+@keyframes crt-flicker {
+  0%, 92%, 100% { opacity: 0.035; }
+  93% { opacity: 0.06; }
+  94% { opacity: 0.02; }
+  95% { opacity: 0.05; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wallpaper { animation: none; }
+  body::after { animation: none; }
 }
 
 .window-shadow {
   box-shadow:
-    0 40px 90px -25px rgba(16, 21, 27, 0.28),
-    0 20px 45px -25px rgba(16, 21, 27, 0.22);
+    0 0 0 1px var(--line),
+    0 30px 60px -25px rgba(0, 0, 0, 0.45),
+    0 0 46px -14px rgba(57, 255, 136, 0.22);
+}
+
+.dark .window-shadow {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 30px 70px -20px rgba(0, 0, 0, 0.85),
+    0 0 56px -12px rgba(57, 255, 136, 0.16);
 }
 
 .signal-divider {
   height: 1px;
   width: 100%;
-  background: linear-gradient(90deg, transparent, var(--line) 20%, var(--line) 80%, transparent);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--line) 0,
+    var(--line) 5px,
+    transparent 5px,
+    transparent 9px
+  );
 }

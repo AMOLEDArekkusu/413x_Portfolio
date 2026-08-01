@@ -17,12 +17,26 @@ import type { TabId } from "@/components/shell/tabs";
 
 const githubHref = socials.find((s) => s.name === "GitHub")?.href ?? "https://github.com";
 
+type DockAccent = "cyan" | "amber" | "violet";
+
 type DockApp = {
   id: string;
   label: string;
   icon: IconType;
-  bg: string;
+  accent: DockAccent;
   onClick: () => void;
+};
+
+const accentText: Record<DockAccent, string> = {
+  cyan: "text-cyan",
+  amber: "text-amber",
+  violet: "text-violet",
+};
+
+const accentBorder: Record<DockAccent, string> = {
+  cyan: "border-cyan/40",
+  amber: "border-amber/40",
+  violet: "border-violet/40",
 };
 
 function getApps(onLaunchTab: (tab: TabId) => void): DockApp[] {
@@ -31,21 +45,21 @@ function getApps(onLaunchTab: (tab: TabId) => void): DockApp[] {
       id: "messages",
       label: "Messages",
       icon: BsChatDotsFill,
-      bg: "from-[#6ee06e] to-[#12a83e]",
+      accent: "violet",
       onClick: () => onLaunchTab("elsewhere"),
     },
     {
       id: "safari",
       label: "Safari",
       icon: BsCompassFill,
-      bg: "from-[#7cd3ff] to-[#1c7fe0]",
+      accent: "cyan",
       onClick: () => onLaunchTab("projects"),
     },
     {
       id: "mail",
       label: "Mail",
       icon: BsEnvelopeFill,
-      bg: "from-[#8fc2ff] to-[#3767e0]",
+      accent: "amber",
       onClick: () => {
         window.location.href = `mailto:${profile.email}`;
       },
@@ -54,14 +68,14 @@ function getApps(onLaunchTab: (tab: TabId) => void): DockApp[] {
       id: "notes",
       label: "Notes",
       icon: BsJournalText,
-      bg: "from-[#ffe27a] to-[#f0ab2e]",
+      accent: "cyan",
       onClick: () => onLaunchTab("academic"),
     },
     {
       id: "terminal",
       label: "Terminal",
       icon: BsTerminalFill,
-      bg: "from-[#3a3a3a] to-[#0a0a0a]",
+      accent: "violet",
       onClick: () => window.open(githubHref, "_blank", "noopener,noreferrer"),
     },
   ];
@@ -89,18 +103,18 @@ function AppTile({ app, size = 44 }: { app: DockApp; size?: number }) {
         animate={{ y: hover ? -8 : [0, 0] }}
         initial={false}
         style={{ width: size, height: size }}
-        className={`flex items-center justify-center rounded-[22%] bg-gradient-to-br ${app.bg} shadow-md ring-1 ring-black/10`}
+        className={`flex items-center justify-center rounded-md border bg-surface-2 shadow-md ${accentBorder[app.accent]}`}
         transition={{ type: "spring", stiffness: 400, damping: 18 }}
       >
         <motion.div
           animate={bounce > 0 ? { y: [0, -16, 0, -6, 0] } : {}}
           transition={{ duration: 0.55, ease: "easeOut" }}
         >
-          <Icon className="text-white" style={{ fontSize: size * 0.46 }} />
+          <Icon className={accentText[app.accent]} style={{ fontSize: size * 0.42 }} />
         </motion.div>
       </motion.div>
       <span
-        className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 font-mono text-[11px] text-white shadow-md transition-opacity ${
+        className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm border border-ink-line bg-ink px-2 py-1 font-mono text-[11px] text-cyan-glow shadow-md transition-opacity ${
           hover ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
@@ -129,7 +143,7 @@ export function Dock({
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 hidden justify-center md:flex">
-      <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-white/40 bg-white/40 px-3 py-2.5 shadow-lg backdrop-blur-xl">
+      <div className="pointer-events-auto flex items-center gap-2.5 rounded-lg border border-line bg-surface px-3 py-2.5 shadow-lg">
         {apps.map((app) => (
           <AppTile key={app.id} app={app} />
         ))}
@@ -153,7 +167,7 @@ export function Dock({
             <PortfolioIcon size={44} />
           </motion.div>
           <span
-            className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 font-mono text-[11px] text-white shadow-md transition-opacity ${
+            className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm border border-ink-line bg-ink px-2 py-1 font-mono text-[11px] text-cyan-glow shadow-md transition-opacity ${
               hover ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
           >
@@ -178,16 +192,16 @@ export function Dock({
             initial={false}
             whileHover={{ y: -8 }}
             style={{ width: 44, height: 44 }}
-            className="flex items-center justify-center rounded-[22%] bg-gradient-to-br from-[#c9ccd3] to-[#8a8f99] shadow-md ring-1 ring-black/10"
+            className="flex items-center justify-center rounded-md border border-line bg-surface-2 shadow-md"
           >
             <motion.div
               animate={trashBounce > 0 ? { rotate: [0, -12, 10, -6, 0] } : {}}
               transition={{ duration: 0.5, ease: "easeOut" }}
             >
-              <BsTrash3Fill className="text-white" style={{ fontSize: 18 }} />
+              <BsTrash3Fill className="text-muted" style={{ fontSize: 18 }} />
             </motion.div>
           </motion.div>
-          <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 font-mono text-[11px] text-white opacity-0 shadow-md transition-opacity group-hover:opacity-100">
+          <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm border border-ink-line bg-ink px-2 py-1 font-mono text-[11px] text-cyan-glow opacity-0 shadow-md transition-opacity group-hover:opacity-100">
             Trash
           </span>
         </button>
