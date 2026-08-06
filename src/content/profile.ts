@@ -48,8 +48,8 @@ export const projects: Project[] = [
     tag: "FYP",
     title: "Massive MIMO for IoT Connectivity",
     description:
-      "RS-Reuse framework for IIoT devices, grounded in an IEEE TCCN paper. A MATLAB GUI dashboard visualizes three correlated objectives — latency, power, spectral efficiency — from a closed-form SINR expression, with a full IEEE-format thesis document alongside it.",
-    pills: ["MATLAB", "Signal Processing", "IEEE format"],
+      "Final Year Project investigating massive MIMO as an enabler for large-scale IoT connectivity. Explores grant-based (SUCRe) and grant-free access protocols to handle sporadic uplink traffic from thousands of devices, alongside singular-vector precoding and non-coherent detection for ultra-reliable low-latency links under imperfect CSI. Also examines cross-layer PHY/MAC integration and network slicing trade-offs across eMBB, URLLC, and mMTC.",
+    pills: ["MATLAB", "Signal Processing", "IEEE format", "Massive MIMO", "IoT Connectivity", "Hybrid Access Protocols", "Power Control", "Cross-Layer Optimization", "Network Slicing"],
     status: "In progress",
   },
   {
