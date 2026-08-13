@@ -11,11 +11,14 @@ import { StatusBar } from "@/components/shell/StatusBar";
 import { MobileHeader } from "@/components/shell/MobileHeader";
 import { MobileNav } from "@/components/shell/MobileNav";
 import { MobileControlCenter } from "@/components/shell/MobileControlCenter";
+import { DesktopShortcuts } from "@/components/shell/DesktopShortcuts";
+import { FinderWindow } from "@/components/shell/FinderWindow";
 import type { TabId } from "@/components/shell/tabs";
 import { DashboardPanel } from "@/components/panels/DashboardPanel";
 import { ProjectsPanel } from "@/components/panels/ProjectsPanel";
 import { SkillsPanel } from "@/components/panels/SkillsPanel";
 import { AcademicPanel } from "@/components/panels/AcademicPanel";
+import { ExperiencePanel } from "@/components/panels/ExperiencePanel";
 import { ElsewherePanel } from "@/components/panels/ElsewherePanel";
 
 export function PortfolioApp() {
@@ -23,11 +26,13 @@ export function PortfolioApp() {
   const [open, setOpen] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const [ccOpen, setCcOpen] = useState(false);
+  const [finderOpen, setFinderOpen] = useState(false);
 
   const close = () => setOpen(false);
   const launchTab = (tab: TabId) => {
     setActiveTab(tab);
     setOpen(true);
+    setFinderOpen(false);
   };
   const openControlCenter = useCallback(() => setCcOpen(true), []);
   const closeControlCenter = useCallback(() => setCcOpen(false), []);
@@ -35,6 +40,8 @@ export function PortfolioApp() {
   return (
     <div className="wallpaper relative min-h-[100dvh] w-full md:flex md:items-center md:justify-center md:p-8">
       <MenuBar appOpen={open} />
+      <DesktopShortcuts onOpenIso={() => setFinderOpen(true)} />
+      <FinderWindow open={finderOpen} onClose={() => setFinderOpen(false)} onOpenTab={launchTab} />
       <Dock open={open} onOpen={() => setOpen(true)} onLaunchTab={launchTab} />
       {!open && <MobileHome onOpen={() => setOpen(true)} onControlCenter={openControlCenter} />}
 
@@ -76,6 +83,7 @@ export function PortfolioApp() {
                     {activeTab === "projects" && <ProjectsPanel />}
                     {activeTab === "skills" && <SkillsPanel />}
                     {activeTab === "academic" && <AcademicPanel />}
+                    {activeTab === "experience" && <ExperiencePanel />}
                     {activeTab === "elsewhere" && <ElsewherePanel />}
                   </motion.div>
                 </AnimatePresence>

@@ -58,7 +58,7 @@ export const projects: Project[] = [
     description:
       "Developed as a team project, this is a local-first, multi-tenant AI runtime where domain assistants are defined as hot-swappable YAML packs, routed through a two-tier confidence-gated pipeline with an append-only audit ledger. Submitted to the Unicorn Track.",
     pills: ["AI Runtime", "YAML config", "Routing"],
-    status: "Submitted",
+    status: "Complete",
   },
   {
     tag: "Web App",
@@ -85,7 +85,57 @@ export const stats = [
   { value: String(projects.filter((p) => p.tag === "Hackathon").length), label: "hackathon submission" },
 ];
 
-export const skillGroups = [
+export type WorkExperience = {
+  role: string;
+  company: string;
+  period: string;
+  location?: string;
+  bullets: string[];
+};
+
+// TODO: replace with real work history. This placeholder keeps the
+// Experience tab non-empty until entries are filled in.
+export const workExperience: WorkExperience[] = [
+  {
+    role: "Part Time PC Assembly Technician",
+    company: "SNS Network(M) Sdn.Bhd",
+    period: "June-2026-June-2026",
+    location: "Ipoh,Perak",
+    bullets: [
+      "Assemble and configure PC systems for customers.",
+      "Troubleshoot hardware and software issues and fix it as soon as possible",
+      "Providing technical support and assistance to customers.",
+    ],
+  },
+
+  {
+    role: "IT Intern",
+    company: "Wealth Mastery Academy Sdn.Bhd ",
+    period: "Oct-2025-Jan-2026",
+    location: "Gurney Tower, Penang",
+    bullets: [
+      "Maintained 100% uptime for internal systems and the Marketer CRM through proactive technical support.",
+      "Performed manual QA testing for new system releases and documented bug fixes.",
+      "Cleaned and audited CRM database records to improve data accuracy and reliability.",
+      "Developed standardized test cases and documentation to streamline workflows between developers and support.",
+    ],
+  },
+];
+
+export type SkillGroup = {
+  category: string;
+  items: string[];
+  // Optional: lets a skill group card open a modal showing proof of completion
+  // (e.g. a hackathon certificate). Drop the image in /public/certificates
+  // and point `image` at it — until then the modal renders a placeholder.
+  certificate?: {
+    title: string;
+    issuer: string;
+    image: string | null;
+  };
+};
+
+export const skillGroups: SkillGroup[] = [
   {
     category: "Wireless & Signal",
     items: ["MATLAB", "Simulink", "Massive MIMO", "SINR modeling"],
@@ -97,6 +147,11 @@ export const skillGroups = [
   {
     category: "Software & AI",
     items: ["React", "Python", "LLM routing", "YAML config systems"],
+    certificate: {
+      title: "GuildHouse — AMD Developer Hackathon ACT II",
+      issuer: "AMD Developer Hackathon",
+      image: "/certificates/AMD Developer Hackathon_ ACT II-certificate.jpg",
+    },
   },
 ];
 
