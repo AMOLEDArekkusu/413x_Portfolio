@@ -33,7 +33,7 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 | [Tailwind CSS](https://tailwindcss.com/) | v4 | Utility-first styling |
 | [Motion](https://motion.dev/) | v12 | Animations & transitions |
 | [React Icons](https://react-icons.github.io/react-icons/) | v5 | Icon library |
-| [Google Fonts](https://fonts.google.com/) | — | Space Grotesk · Manrope · JetBrains Mono |
+| [Google Fonts](https://fonts.google.com/) | — | VT323 (CRT display type) · IBM Plex Mono |
 
 ---
 
@@ -49,22 +49,27 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 │   ├── components/
 │   │   ├── AntennaArray.tsx  # Decorative antenna SVG animation
 │   │   ├── shell/            # macOS-style UI shell
-│   │   │   ├── MenuBar.tsx       # Top menu bar (clock, theme toggle, battery)
-│   │   │   ├── Dock.tsx          # Animated bottom dock
-│   │   │   ├── Sidebar.tsx       # Navigation sidebar
-│   │   │   ├── TitleBar.tsx      # Window title bar (traffic lights)
-│   │   │   ├── StatusBar.tsx     # Bottom status bar
-│   │   │   ├── PortfolioApp.tsx  # Main windowed app container
-│   │   │   ├── PortfolioIcon.tsx # Dock icon component
-│   │   │   ├── MobileHeader.tsx  # Mobile-only header
-│   │   │   ├── MobileHome.tsx    # Mobile-only home view
-│   │   │   ├── MobileNav.tsx     # Mobile-only navigation
-│   │   │   └── tabs.ts           # Tab/panel definitions
+│   │   │   ├── MenuBar.tsx             # Top menu bar (clock, theme toggle, battery)
+│   │   │   ├── Dock.tsx                # Animated bottom dock
+│   │   │   ├── Sidebar.tsx             # Navigation sidebar
+│   │   │   ├── TitleBar.tsx            # Window title bar (traffic lights)
+│   │   │   ├── StatusBar.tsx           # Bottom status bar
+│   │   │   ├── DesktopShortcuts.tsx    # Desktop icons (e.g. "About OS.iso")
+│   │   │   ├── FinderWindow.tsx        # Finder-style file browser window
+│   │   │   ├── PortfolioApp.tsx        # Main windowed app container
+│   │   │   ├── PortfolioIcon.tsx       # Dock icon component
+│   │   │   ├── MobileHeader.tsx        # Mobile-only header
+│   │   │   ├── MobileHome.tsx          # Mobile-only home screen
+│   │   │   ├── MobileNav.tsx           # Mobile-only tab bar navigation
+│   │   │   ├── MobileStatusBar.tsx     # Mobile-only status bar (clock, signal, battery)
+│   │   │   ├── MobileControlCenter.tsx # Mobile-only Control Center overlay
+│   │   │   └── tabs.ts                 # Tab/panel definitions
 │   │   └── panels/           # Content panels (rendered inside the app window)
 │   │       ├── DashboardPanel.tsx   # 🏠 Home / hero dashboard
 │   │       ├── AcademicPanel.tsx    # 📚 Coursework & FYP
 │   │       ├── ProjectsPanel.tsx    # 🚀 Projects showcase
 │   │       ├── SkillsPanel.tsx      # 🧰 Skills & tools
+│   │       ├── ExperiencePanel.tsx  # 💼 Work experience
 │   │       └── ElsewherePanel.tsx   # 🔗 Social links
 │   ├── content/
 │   │   └── profile.ts        # ⭐ Single source of truth for all content
@@ -95,8 +100,12 @@ Edit this file and the entire site updates automatically. The file controls:
 - 📚 **Coursework** — Relevant courses and certifications
 - 📊 **Stats** — Key metrics shown on the dashboard
 - 🚀 **Projects** — Showcase cards with tag, title, description, tech pills, and status
-- 🧰 **Skills** — Skill groups organized by category
+- 🧰 **Skills** — Skill groups organized by category, with optional certificate proof (see below)
+- 💼 **Work Experience** — Role, company, period, location, and bullet points shown in the Experience tab
 - 🔗 **Social Links** — GitHub, LinkedIn, Instagram, and Email
+
+> [!TIP]
+> A `skillGroups` entry can include a `certificate` (title, issuer, image path) — the Skills panel renders a button that opens a modal showing that proof of completion. Drop the image under `public/certificates` and point `image` at it.
 
 > [!IMPORTANT]
 > The `socials` array in `profile.ts` contains **your real profile links**. Review and update them before publishing if you fork this project.
