@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { BsBroadcast, BsCpu, BsShieldLock } from "react-icons/bs";
-import { about, coursework } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 
 const container = {
   hidden: {},
@@ -21,6 +21,8 @@ const courseIcon: Record<string, typeof BsBroadcast> = {
 };
 
 export function AcademicPanel() {
+  const { about, coursework } = useContent();
+
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl">
       <div className="mb-8">

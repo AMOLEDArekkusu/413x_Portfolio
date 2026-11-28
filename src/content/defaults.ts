@@ -1,9 +1,12 @@
 // ---------------------------------------------------------------------------
-// Edit everything below to make this your own. Nothing else in the codebase
-// needs to change to update copy, links, or the content grid.
+// SEED CONTENT — only used until the first save from /admin (or when Redis is
+// not configured, e.g. a fresh local checkout). Live content is edited in the
+// admin portal and stored in Redis; you don't need to touch this file.
 // ---------------------------------------------------------------------------
 
-export const profile = {
+import type { PortfolioContent, Project, SkillGroup, WorkExperience } from "./types";
+
+const profile = {
   name: "Yap Yu Jie",
   alias: "Alex Yap",
   handle: "413x",
@@ -19,7 +22,7 @@ export const profile = {
 
 
 
-export const about = {
+const about = {
   tag: "01 — About",
   heading: "Signal processing by day, whatever breaks by night.",
   paragraphs: [
@@ -28,22 +31,14 @@ export const about = {
   ],
 };
 
-export const coursework = [
+const coursework = [
   { code: "UCCN3084", title: "Ethical Hacking & Digital Forensics" },
   { code: "UCCD2063", title: "Artificial Intelligence Techniques (AIT)" },
 
   { code: "FYP", title: "Massive MIMO for IoT Connectivity" },
 ];
 
-export type Project = {
-  tag: string;
-  title: string;
-  description: string;
-  pills: string[];
-  status: "In progress" | "Complete" | "Submitted";
-};
-
-export const projects: Project[] = [
+const projects: Project[] = [
   {
     tag: "FYP",
     title: "Massive MIMO for IoT Connectivity",
@@ -79,23 +74,13 @@ export const projects: Project[] = [
   },
 ];
 
-export const stats = [
+const stats = [
   { value: String(projects.length), label: "projects shipped" },
   { value: "3", label: "optimization objectives, 1 FYP" },
   { value: String(projects.filter((p) => p.tag === "Hackathon").length), label: "hackathon submission" },
 ];
 
-export type WorkExperience = {
-  role: string;
-  company: string;
-  period: string;
-  location?: string;
-  bullets: string[];
-};
-
-// TODO: replace with real work history. This placeholder keeps the
-// Experience tab non-empty until entries are filled in.
-export const workExperience: WorkExperience[] = [
+const workExperience: WorkExperience[] = [
   {
     role: "Part Time PC Assembly Technician",
     company: "SNS Network(M) Sdn.Bhd",
@@ -122,20 +107,7 @@ export const workExperience: WorkExperience[] = [
   },
 ];
 
-export type SkillGroup = {
-  category: string;
-  items: string[];
-  // Optional: lets a skill group card open a modal showing proof of completion
-  // (e.g. a hackathon certificate). Drop the image in /public/certificates
-  // and point `image` at it — until then the modal renders a placeholder.
-  certificate?: {
-    title: string;
-    issuer: string;
-    image: string | null;
-  };
-};
-
-export const skillGroups: SkillGroup[] = [
+const skillGroups: SkillGroup[] = [
   {
     category: "Wireless & Signal",
     items: ["MATLAB", "Simulink", "Massive MIMO", "SINR modeling"],
@@ -155,9 +127,20 @@ export const skillGroups: SkillGroup[] = [
   },
 ];
 
-export const socials = [
+const socials = [
   { icon: "[gh]", name: "GitHub", handle: "AMOLEDArekkusu", href: "https://github.com/AMOLEDArekkusu" },
   { icon: "[in]", name: "LinkedIn", handle: "yap-yu-jie", href: "https://www.linkedin.com/in/yu-jie-yap-110706253/" },
   { icon: "[ig]", name: "Instagram", handle: "413x_y4p.official", href: "https://www.instagram.com/413x_y4p.official/" },
   { icon: "[@]", name: "Email", handle: profile.email, href: `mailto:${profile.email}` },
 ];
+
+export const defaultContent: PortfolioContent = {
+  profile,
+  about,
+  coursework,
+  projects,
+  stats,
+  workExperience,
+  skillGroups,
+  socials,
+};

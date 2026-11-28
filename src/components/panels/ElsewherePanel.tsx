@@ -1,15 +1,28 @@
 "use client";
 
 import { motion } from "motion/react";
-import { BsEnvelope, BsGithub, BsInstagram, BsLinkedin } from "react-icons/bs";
+import {
+  BsDiscord,
+  BsEnvelope,
+  BsGithub,
+  BsGlobe,
+  BsInstagram,
+  BsLinkedin,
+  BsTwitterX,
+  BsYoutube,
+} from "react-icons/bs";
 import { IconType } from "react-icons";
-import { socials } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 
 const iconMap: Record<string, IconType> = {
   "[gh]": BsGithub,
   "[in]": BsLinkedin,
   "[ig]": BsInstagram,
   "[@]": BsEnvelope,
+  "[x]": BsTwitterX,
+  "[yt]": BsYoutube,
+  "[dc]": BsDiscord,
+  "[web]": BsGlobe,
 };
 
 const container = {
@@ -23,6 +36,8 @@ const item = {
 };
 
 export function ElsewherePanel() {
+  const { socials } = useContent();
+
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl">
       <div className="mb-8">

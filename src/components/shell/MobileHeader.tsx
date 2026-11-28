@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BsChevronLeft } from "react-icons/bs";
-import { profile } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 import { initials } from "@/lib/initials";
 import { TABS, type TabId } from "@/components/shell/tabs";
 import { MobileStatusBar } from "@/components/shell/MobileStatusBar";
@@ -24,6 +24,7 @@ export function MobileHeader({
   onClose: () => void;
   onControlCenter: () => void;
 }) {
+  const { profile } = useContent();
   const [greeting, setGreeting] = useState("Hi");
 
   useEffect(() => {

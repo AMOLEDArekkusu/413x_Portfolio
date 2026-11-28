@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { BsArrowUpRight } from "react-icons/bs";
 import { AntennaArray } from "@/components/AntennaArray";
-import { profile, stats, projects, skillGroups } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 import { initials } from "@/lib/initials";
 import type { TabId } from "@/components/shell/tabs";
 
@@ -17,10 +17,12 @@ const item = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const } },
 };
 
-const allSkills = Array.from(new Set(skillGroups.flatMap((g) => g.items)));
-const featured = projects[0];
 
 export function DashboardPanel({ onNavigate }: { onNavigate: (tab: TabId) => void }) {
+  const { profile, stats, projects, skillGroups } = useContent();
+  const allSkills = Array.from(new Set(skillGroups.flatMap((g) => g.items)));
+  const featured = projects[0];
+
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl">
       {/* Hero */}
@@ -100,6 +102,7 @@ export function DashboardPanel({ onNavigate }: { onNavigate: (tab: TabId) => voi
         </motion.div>
 
         {/* Featured project */}
+        {featured && (
         <motion.div
           variants={item}
           className="group relative overflow-hidden rounded-md border border-line bg-ink @2xl:col-span-12"
@@ -126,6 +129,7 @@ export function DashboardPanel({ onNavigate }: { onNavigate: (tab: TabId) => voi
             </button>
           </div>
         </motion.div>
+        )}
       </div>
     </motion.div>
   );

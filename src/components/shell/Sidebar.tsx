@@ -1,7 +1,7 @@
 "use client";
 
 import { BsEnvelope, BsGeoAlt, BsPersonWorkspace } from "react-icons/bs";
-import { profile, skillGroups } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 import { TABS, type TabId } from "@/components/shell/tabs";
 
 const tagColors = ["bg-cyan", "bg-violet", "bg-amber"];
@@ -13,6 +13,7 @@ export function Sidebar({
   activeTab: TabId;
   onSelect: (tab: TabId) => void;
 }) {
+  const { profile, skillGroups } = useContent();
   return (
     <aside className="hidden w-64 shrink-0 flex-col gap-6 border-r border-line bg-surface p-4 md:flex">
       <section>

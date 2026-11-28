@@ -1,7 +1,9 @@
 "use client";
 
 import { motion } from "motion/react";
-import { projects } from "@/content/profile";
+import { BsFileEarmarkImage, BsFileEarmarkPdf, BsFileEarmarkSlides } from "react-icons/bs";
+import { useContent } from "@/content/ContentProvider";
+import { fileKind } from "@/lib/files";
 
 const container = {
   hidden: {},
@@ -20,6 +22,8 @@ const statusStyle: Record<string, string> = {
 };
 
 export function ProjectsPanel() {
+  const { projects } = useContent();
+
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl">
       <div className="mb-8">
@@ -61,6 +65,26 @@ export function ProjectsPanel() {
                 </span>
               ))}
             </div>
+            {project.attachments && project.attachments.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+                {project.attachments.map((file) => {
+                  const kind = fileKind(file.url);
+                  return (
+                    <a
+                      key={file.url}
+                      href={file.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-[3px] border border-line px-3 py-1.5 font-mono text-[0.75rem] text-fg transition-colors hover:border-cyan hover:text-cyan"
+                    >
+                      {kind === "slides" ? <BsFileEarmarkSlides /> : kind === "image" ? <BsFileEarmarkImage /> : <BsFileEarmarkPdf />}
+                      {file.label || (kind === "slides" ? "Slides" : kind === "image" ? "Image" : "Document")}
+                      <span className="text-muted">↗</span>
+                    </a>
+                  );
+                })}
+              </div>
+            )}
           </motion.div>
         ))}
       </div>

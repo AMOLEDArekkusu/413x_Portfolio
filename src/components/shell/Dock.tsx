@@ -12,10 +12,8 @@ import {
 } from "react-icons/bs";
 import type { IconType } from "react-icons";
 import { PortfolioIcon } from "@/components/shell/PortfolioIcon";
-import { profile, socials } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 import type { TabId } from "@/components/shell/tabs";
-
-const githubHref = socials.find((s) => s.name === "GitHub")?.href ?? "https://github.com";
 
 type DockAccent = "cyan" | "amber" | "violet";
 
@@ -39,7 +37,11 @@ const accentBorder: Record<DockAccent, string> = {
   violet: "border-violet/40",
 };
 
-function getApps(onLaunchTab: (tab: TabId) => void): DockApp[] {
+function getApps(
+  onLaunchTab: (tab: TabId) => void,
+  email: string,
+  githubHref: string,
+): DockApp[] {
   return [
     {
       id: "messages",
@@ -61,7 +63,7 @@ function getApps(onLaunchTab: (tab: TabId) => void): DockApp[] {
       icon: BsEnvelopeFill,
       accent: "amber",
       onClick: () => {
-        window.location.href = `mailto:${profile.email}`;
+        window.location.href = `mailto:${email}`;
       },
     },
     {
@@ -137,7 +139,9 @@ export function Dock({
   onOpen: () => void;
   onLaunchTab: (tab: TabId) => void;
 }) {
-  const apps = getApps(onLaunchTab);
+  const { profile, socials } = useContent();
+  const githubHref = socials.find((s) => s.name === "GitHub")?.href ?? "https://github.com";
+  const apps = getApps(onLaunchTab, profile.email, githubHref);
   const [hover, setHover] = useState(false);
   const [trashBounce, setTrashBounce] = useState(0);
 

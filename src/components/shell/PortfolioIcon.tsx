@@ -1,7 +1,8 @@
 import { BsBroadcast } from "react-icons/bs";
-import { profile } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 
 export function PortfolioIcon({ size = 56 }: { size?: number }) {
+  const { profile } = useContent();
   return (
     <div
       style={{ width: size, height: size }}

@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { BsBriefcaseFill } from "react-icons/bs";
-import { workExperience } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 
 const container = {
   hidden: {},
@@ -15,6 +15,8 @@ const item = {
 };
 
 export function ExperiencePanel() {
+  const { workExperience } = useContent();
+
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl">
       <div className="mb-8">

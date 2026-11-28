@@ -18,7 +18,7 @@ import {
   BsSearch,
 } from "react-icons/bs";
 import { RiDvdFill } from "react-icons/ri";
-import { profile } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 import type { TabId } from "@/components/shell/tabs";
 
 type FinderItem = {
@@ -29,15 +29,17 @@ type FinderItem = {
   href?: string;
 };
 
-const items: FinderItem[] = [
-  { id: "about", name: "About.txt", kind: "file", tab: "dashboard" },
-  { id: "projects", name: "Projects", kind: "folder", tab: "projects" },
-  { id: "skills", name: "Skills.txt", kind: "file", tab: "skills" },
-  { id: "academic", name: "Academic.txt", kind: "file", tab: "academic" },
-  { id: "experience", name: "Experience.txt", kind: "file", tab: "experience" },
-  { id: "elsewhere", name: "Elsewhere.txt", kind: "file", tab: "elsewhere" },
-  { id: "contact", name: "Contact.vcf", kind: "contact", href: `mailto:${profile.email}` },
-];
+function buildItems(email: string): FinderItem[] {
+  return [
+    { id: "about", name: "About.txt", kind: "file", tab: "dashboard" },
+    { id: "projects", name: "Projects", kind: "folder", tab: "projects" },
+    { id: "skills", name: "Skills.txt", kind: "file", tab: "skills" },
+    { id: "academic", name: "Academic.txt", kind: "file", tab: "academic" },
+    { id: "experience", name: "Experience.txt", kind: "file", tab: "experience" },
+    { id: "elsewhere", name: "Elsewhere.txt", kind: "file", tab: "elsewhere" },
+    { id: "contact", name: "Contact.vcf", kind: "contact", href: `mailto:${email}` },
+  ];
+}
 
 const favorites = [
   { label: "AirDrop", icon: BsAirplane },
@@ -62,6 +64,8 @@ export function FinderWindow({
   onClose: () => void;
   onOpenTab: (tab: TabId) => void;
 }) {
+  const { profile } = useContent();
+  const items = buildItems(profile.email);
   const [selected, setSelected] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 

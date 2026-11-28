@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { VT323, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
-import { profile } from "@/content/profile";
+import { getContent } from "@/lib/store";
 
 // VT323 mimics an old 8x16 CRT terminal glyph — used only for large display
 // text, where its pixel character reads as intentional rather than a bug.
@@ -17,10 +17,13 @@ const plexMono = IBM_Plex_Mono({
   weight: ["400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: `${profile.name} — Wireless Systems & Builder`,
-  description: profile.lead,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { profile } = await getContent();
+  return {
+    title: `${profile.name} — Wireless Systems & Builder`,
+    description: profile.lead,
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

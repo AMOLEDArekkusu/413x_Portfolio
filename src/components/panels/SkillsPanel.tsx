@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { skillGroups, type SkillGroup } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
+import type { SkillGroup } from "@/content/types";
+import { fileKind } from "@/lib/files";
 
 const container = {
   hidden: {},
@@ -21,6 +23,8 @@ const accents = [
 ];
 
 export function SkillsPanel() {
+  const { skillGroups } = useContent();
+
   const [activeCert, setActiveCert] = useState<SkillGroup["certificate"] | null>(null);
 
   return (
@@ -101,7 +105,9 @@ export function SkillsPanel() {
               transition={{ type: "spring", damping: 28, stiffness: 320 }}
               role="dialog"
               aria-modal="true"
-              className="fixed left-1/2 top-1/2 z-50 w-[min(28rem,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-md border border-line bg-surface p-5 shadow-2xl"
+              className={`fixed left-1/2 top-1/2 z-50 ${
+                activeCert.image && fileKind(activeCert.image) === "pdf" ? "w-[min(44rem,92vw)]" : "w-[min(28rem,90vw)]"
+              } -translate-x-1/2 -translate-y-1/2 rounded-md border border-line bg-surface p-5 shadow-2xl`}
             >
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
@@ -120,7 +126,23 @@ export function SkillsPanel() {
                 </button>
               </div>
 
-              {activeCert.image ? (
+              {activeCert.image && fileKind(activeCert.image) === "pdf" ? (
+                <>
+                  <iframe
+                    src={activeCert.image}
+                    title={`${activeCert.title} certificate`}
+                    className="h-[60vh] w-full rounded-[3px] border border-line bg-surface-2"
+                  />
+                  <a
+                    href={activeCert.image}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-block font-mono text-[0.75rem] text-cyan hover:underline"
+                  >
+                    Open PDF ↗
+                  </a>
+                </>
+              ) : activeCert.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={activeCert.image}
@@ -131,10 +153,9 @@ export function SkillsPanel() {
                 <div className="flex h-40 flex-col items-center justify-center gap-1.5 rounded-[3px] border border-dashed border-line bg-surface-2 text-center">
                   <span className="text-xl">📄</span>
                   <p className="font-mono text-[0.7rem] text-muted">
-                    Certificate placeholder — add the image to
+                    Certificate image not uploaded yet —
                     <br />
-                    <code>public/certificates</code> and set it in{" "}
-                    <code>profile.ts</code>
+                    add it from the admin portal.
                   </p>
                 </div>
               )}

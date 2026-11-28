@@ -72,8 +72,12 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 │   │       ├── ExperiencePanel.tsx  # 💼 Work experience
 │   │       └── ElsewherePanel.tsx   # 🔗 Social links
 │   ├── content/
-│   │   └── profile.ts        # ⭐ Single source of truth for all content
+│   │   ├── types.ts          # Content schema + normalizeContent()
+│   │   ├── defaults.ts       # Seed content (used until the first admin save)
+│   │   └── ContentProvider.tsx # useContent() hook for components
 │   └── lib/
+│       ├── store.ts          # Upstash Redis store (content, history, media)
+│       ├── auth.ts           # Admin password + signed session cookie
 │       ├── useTheme.ts       # Dark/light theme hook (persists to localStorage)
 │       ├── useClock.ts       # Live clock hook (used in MenuBar)
 │       └── initials.ts       # Helper to derive initials from a name
@@ -85,30 +89,39 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 
 ---
 
-## ✏️ Editing Content
+## ✏️ Editing Content — Admin Portal
 
-All personal content lives in **one file**:
+Content is edited in a private admin portal at **`/admin`**, not in code. Saves go live immediately, with no redeploy.
 
+The portal edits:
+
+- 👤 **Profile** — name, alias, handle, machine name, role, intro copy, email
+- 📖 **About** — heading and bio paragraphs
+- 📚 **Coursework**, 🚀 **Projects** (the first one is featured), 📊 **Stats**
+- 💼 **Work Experience**, 🧰 **Skills** (with optional certificate image upload), 🔗 **Socials**
+
+It also has drag-free reordering (↑/↓), duplicate/delete, **Ctrl+S** to save, JSON export/import for backups, and **version history** (the last 20 saves can be loaded back and re-saved).
+
+### Setup (one time)
+
+1. **Connect a database.** In your Vercel project, open **Storage → Create Database → Upstash for Redis** (the free plan is fine) and connect it to the project. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.
+2. **Set an admin password.** Under **Settings → Environment Variables**, add `ADMIN_PASSWORD` (use a long random value). You can also add `ADMIN_SESSION_SECRET`. If you set it, sessions are signed with that secret instead of a value derived from the password.
+3. Redeploy, open `https://<your-site>/admin`, sign in, and press **Save** once. That copies the seed content into the database.
+
+For local development, create `.env.local`:
+
+```bash
+ADMIN_PASSWORD=choose-a-long-password
+KV_REST_API_URL=https://xxxx.upstash.io
+KV_REST_API_TOKEN=xxxx
 ```
-src/content/profile.ts
-```
 
-Edit this file and the entire site updates automatically. The file controls:
+(`vercel env pull .env.local` fetches these values automatically.)
 
-- 👤 **Name & Bio** — Display name, alias, handle, machine name, role, and intro copy
-- 📖 **About** — Extended bio paragraphs shown in the dashboard
-- 📚 **Coursework** — Relevant courses and certifications
-- 📊 **Stats** — Key metrics shown on the dashboard
-- 🚀 **Projects** — Showcase cards with tag, title, description, tech pills, and status
-- 🧰 **Skills** — Skill groups organized by category, with optional certificate proof (see below)
-- 💼 **Work Experience** — Role, company, period, location, and bullet points shown in the Experience tab
-- 🔗 **Social Links** — GitHub, LinkedIn, Instagram, and Email
+> [!NOTE]
+> Without a database, the site renders the seed content in `src/content/defaults.ts` and the admin portal is read-only. After the first save, that file is only a fallback.
 
-> [!TIP]
-> A `skillGroups` entry can include a `certificate` (title, issuer, image path) — the Skills panel renders a button that opens a modal showing that proof of completion. Drop the image under `public/certificates` and point `image` at it.
-
-> [!IMPORTANT]
-> The `socials` array in `profile.ts` contains **your real profile links**. Review and update them before publishing if you fork this project.
+**Security:** there is one password, stored only as a server env var. Sessions are HttpOnly, `SameSite=Strict` cookies signed with HMAC and valid for 7 days. Login is limited to 10 attempts per 15 minutes per IP. `/admin` is marked `noindex`. Changing `ADMIN_PASSWORD` signs out every session.
 
 ---
 

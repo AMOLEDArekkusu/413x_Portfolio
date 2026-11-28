@@ -1,0 +1,172 @@
+// Shape of all editable portfolio content. Stored as one JSON document in
+// Redis and edited through /admin. `normalizeContent` is the single gate every
+// read and write passes through, so older/partial documents never crash panels.
+
+export const PROJECT_STATUSES = ["In progress", "Complete", "Submitted"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+export type Profile = {
+  name: string;
+  alias: string;
+  handle: string;
+  machine: string;
+  role: string;
+  eyebrow: string;
+  headline: string;
+  headlineAccent: string;
+  headlineTail: string;
+  lead: string;
+  email: string;
+};
+
+export type About = {
+  tag: string;
+  heading: string;
+  paragraphs: string[];
+};
+
+export type Course = { code: string; title: string };
+
+/** A downloadable file shown on a project, e.g. FYP slides or report. */
+export type Attachment = { label: string; url: string };
+
+export type Project = {
+  tag: string;
+  title: string;
+  description: string;
+  pills: string[];
+  status: ProjectStatus;
+  attachments?: Attachment[];
+};
+
+export type Stat = { value: string; label: string };
+
+export type WorkExperience = {
+  role: string;
+  company: string;
+  period: string;
+  location?: string;
+  bullets: string[];
+};
+
+export type Certificate = {
+  title: string;
+  issuer: string;
+  /** Image or PDF URL (field name kept for compatibility with saved content). */
+  image: string | null;
+};
+
+export type SkillGroup = {
+  category: string;
+  items: string[];
+  certificate?: Certificate;
+};
+
+export type Social = { icon: string; name: string; handle: string; href: string };
+
+export type PortfolioContent = {
+  profile: Profile;
+  about: About;
+  coursework: Course[];
+  projects: Project[];
+  stats: Stat[];
+  workExperience: WorkExperience[];
+  skillGroups: SkillGroup[];
+  socials: Social[];
+};
+
+// ---------------------------------------------------------------------------
+// Normalisation — coerce unknown JSON into a valid PortfolioContent.
+// ---------------------------------------------------------------------------
+
+type Obj = Record<string, unknown>;
+
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const str = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : fallback);
+const strList = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+const list = <T>(v: unknown, fn: (o: Obj) => T): T[] => (Array.isArray(v) ? v.filter(isObj).map(fn) : []);
+
+// Block script URLs; allow http(s), mailto, tel and site-relative links.
+const safeHref = (href: string) => (/^\s*(javascript|data|vbscript):/i.test(href) ? "" : href.trim());
+const safeImage = (src: string) => (/^(https?:\/\/|\/)/i.test(src.trim()) ? src.trim() : "");
+
+export function normalizeContent(input: unknown, fallback: PortfolioContent): PortfolioContent {
+  if (!isObj(input)) return fallback;
+
+  const p = isObj(input.profile) ? input.profile : {};
+  const fp = fallback.profile;
+  const a = isObj(input.about) ? input.about : {};
+
+  return {
+    profile: {
+      name: str(p.name, fp.name),
+      alias: str(p.alias, fp.alias),
+      handle: str(p.handle, fp.handle),
+      machine: str(p.machine, fp.machine),
+      role: str(p.role, fp.role),
+      eyebrow: str(p.eyebrow, fp.eyebrow),
+      headline: str(p.headline, fp.headline),
+      headlineAccent: str(p.headlineAccent, fp.headlineAccent),
+      headlineTail: str(p.headlineTail, fp.headlineTail),
+      lead: str(p.lead, fp.lead),
+      email: str(p.email, fp.email),
+    },
+    about: {
+      tag: str(a.tag, fallback.about.tag),
+      heading: str(a.heading, fallback.about.heading),
+      paragraphs: Array.isArray(a.paragraphs) ? strList(a.paragraphs) : fallback.about.paragraphs,
+    },
+    coursework: Array.isArray(input.coursework)
+      ? list(input.coursework, (o) => ({ code: str(o.code), title: str(o.title) }))
+      : fallback.coursework,
+    projects: Array.isArray(input.projects)
+      ? list(input.projects, (o) => ({
+          tag: str(o.tag),
+          title: str(o.title),
+          description: str(o.description),
+          pills: strList(o.pills),
+          status: (PROJECT_STATUSES as readonly string[]).includes(str(o.status))
+            ? (o.status as ProjectStatus)
+            : "In progress",
+          attachments: list(o.attachments, (f) => ({
+            label: str(f.label),
+            url: safeImage(str(f.url)),
+          })).filter((f) => f.url),
+        }))
+      : fallback.projects,
+    stats: Array.isArray(input.stats)
+      ? list(input.stats, (o) => ({ value: str(o.value), label: str(o.label) }))
+      : fallback.stats,
+    workExperience: Array.isArray(input.workExperience)
+      ? list(input.workExperience, (o) => ({
+          role: str(o.role),
+          company: str(o.company),
+          period: str(o.period),
+          location: str(o.location) || undefined,
+          bullets: strList(o.bullets),
+        }))
+      : fallback.workExperience,
+    skillGroups: Array.isArray(input.skillGroups)
+      ? list(input.skillGroups, (o) => ({
+          category: str(o.category),
+          items: strList(o.items),
+          certificate: isObj(o.certificate)
+            ? {
+                title: str(o.certificate.title),
+                issuer: str(o.certificate.issuer),
+                image: safeImage(str(o.certificate.image)) || null,
+              }
+            : undefined,
+        }))
+      : fallback.skillGroups,
+    socials: Array.isArray(input.socials)
+      ? list(input.socials, (o) => ({
+          icon: str(o.icon),
+          name: str(o.name),
+          handle: str(o.handle),
+          href: safeHref(str(o.href)),
+        }))
+      : fallback.socials,
+  };
+}

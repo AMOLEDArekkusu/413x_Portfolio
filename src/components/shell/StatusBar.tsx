@@ -1,7 +1,8 @@
 import { BsCloudCheck } from "react-icons/bs";
-import { profile } from "@/content/profile";
+import { useContent } from "@/content/ContentProvider";
 
 export function StatusBar() {
+  const { profile } = useContent();
   return (
     <footer className="hidden h-8 shrink-0 items-center justify-between border-t border-line bg-surface px-6 md:flex">
       <div className="flex items-center gap-3">
