@@ -19,7 +19,7 @@
 
 **413x Portfolio** is a personal portfolio site built with the Next.js App Router. It mimics a macOS-style desktop environment — complete with a menu bar, animated dock, draggable app windows, sidebars, and a dark/light theme toggle — powered by [Motion](https://motion.dev) animations and Tailwind CSS v4.
 
-All personal content — name, bio, coursework, stats, projects, skills, and social links — is centralized in a **single configuration file**, making customization fast and straightforward.
+All personal content — name, bio, coursework, stats, projects, skills, and social links — is stored as one JSON document in Redis and edited through a password-protected **admin portal** at `/admin`, so updating the site needs no code changes or redeploys.
 
 ---
 
@@ -45,7 +45,11 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 │   ├── app/
 │   │   ├── globals.css       # Global styles & Tailwind theme tokens
 │   │   ├── layout.tsx        # Root layout, fonts & metadata
-│   │   └── page.tsx          # Entry page
+│   │   ├── page.tsx          # Entry page (loads content from Redis)
+│   │   ├── admin/            # Admin portal: login, editor, save action
+│   │   │   ├── blob/route.ts     # Issues Vercel Blob upload tokens (admin only)
+│   │   │   └── upload/route.ts   # Fallback image upload into Redis (no Blob)
+│   │   └── media/[id]/       # Serves fallback images stored in Redis
 │   ├── components/
 │   │   ├── AntennaArray.tsx  # Decorative antenna SVG animation
 │   │   ├── shell/            # macOS-style UI shell
@@ -78,6 +82,7 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 │   └── lib/
 │       ├── store.ts          # Upstash Redis store (content, history, media)
 │       ├── auth.ts           # Admin password + signed session cookie
+│       ├── files.ts          # Allowed upload types and size limits
 │       ├── useTheme.ts       # Dark/light theme hook (persists to localStorage)
 │       ├── useClock.ts       # Live clock hook (used in MenuBar)
 │       └── initials.ts       # Helper to derive initials from a name
@@ -98,28 +103,71 @@ The portal edits:
 - 👤 **Profile** — name, alias, handle, machine name, role, intro copy, email
 - 📖 **About** — heading and bio paragraphs
 - 📚 **Coursework**, 🚀 **Projects** (the first one is featured), 📊 **Stats**
-- 💼 **Work Experience**, 🧰 **Skills** (with optional certificate image upload), 🔗 **Socials**
+- 💼 **Work Experience**, 🧰 **Skills** (with optional certificate upload), 🔗 **Socials**
+- 📎 **Attachments** — certificates and project files such as FYP slides (images, PDF, PPTX up to 50 MB)
 
 It also has drag-free reordering (↑/↓), duplicate/delete, **Ctrl+S** to save, JSON export/import for backups, and **version history** (the last 20 saves can be loaded back and re-saved).
 
+### Environment variables
+
+| Variable | Required | Source |
+|---|---|---|
+| `ADMIN_PASSWORD` | Yes | You choose it. Use a long random value. |
+| `ADMIN_SESSION_SECRET` | No | A long random string that signs the session cookie. Without it, a value derived from the password is used. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Yes, to save | Added by Vercel when you connect Upstash for Redis (step 1). |
+| `BLOB_READ_WRITE_TOKEN` | No | Added by Vercel when you connect a Blob store (step 2). Without it, uploads are limited to images ≤ 3 MB stored in Redis. |
+
+Generate random values with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
 ### Setup (one time)
 
-1. **Connect a database.** In your Vercel project, open **Storage → Create Database → Upstash for Redis** (the free plan is fine) and connect it to the project. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.
-2. **Set an admin password.** Under **Settings → Environment Variables**, add `ADMIN_PASSWORD` (use a long random value). You can also add `ADMIN_SESSION_SECRET`. If you set it, sessions are signed with that secret instead of a value derived from the password.
-3. Redeploy, open `https://<your-site>/admin`, sign in, and press **Save** once. That copies the seed content into the database.
+1. **Connect Redis (content storage).** In your Vercel project, open **Storage → Create Database → Upstash → Upstash for Redis**.
+   - Choose **Upstash**, not the provider listed as "Redis". That one gives a `REDIS_URL` connection string, but this app uses Upstash's REST API.
+   - The **Free** plan is enough. Leave **Eviction** off: with eviction on, Upstash can delete your content when the database fills up.
+   - When you connect it to the project, type **`KV`** in the **Custom Prefix** box. The grey "STORAGE" text is only a placeholder, and the app reads `KV_REST_API_URL` / `KV_REST_API_TOKEN`.
+2. **Connect Blob (file uploads, optional).** Open **Storage → Create Database → Blob**.
+   - Set **Access** to **Public**. Uploads are made with `access: "public"`, and visitors open the files by URL. A private store rejects them.
+   - Tick **Add a read-write token env var to this connection**. Without it, `BLOB_READ_WRITE_TOKEN` is not created.
+3. **Set the admin password.** In the project, go to **Settings → Environment Variables** and add `ADMIN_PASSWORD` and, optionally, `ADMIN_SESSION_SECRET`. Use type **Secret** and the environments **Production and Preview**. Use the project's settings page (`/<project>/settings/environment-variables`), not the account-wide one.
+4. **Deploy by pushing to `main`.** Vercel builds the new commit with the current variables. Don't use **Redeploy** in the dashboard for this: it rebuilds the *old* deployment's code, which won't contain any code you haven't pushed yet.
+5. Open `https://<your-site>/admin`, sign in, and press **Save** once. That copies the seed content into the database.
 
-For local development, create `.env.local`:
+### Local development
+
+Create `.env.local` in the project root. Git already ignores it.
 
 ```bash
 ADMIN_PASSWORD=choose-a-long-password
-KV_REST_API_URL=https://xxxx.upstash.io
-KV_REST_API_TOKEN=xxxx
+ADMIN_SESSION_SECRET=long-random-string
+
+KV_REST_API_URL="https://xxxx.upstash.io"
+KV_REST_API_TOKEN="xxxx"
+
+BLOB_READ_WRITE_TOKEN="vercel_blob_rw_xxxx"
 ```
 
-(`vercel env pull .env.local` fetches these values automatically.)
+To get the Redis and Blob values, open each store in the Vercel dashboard, go to its **.env.local** tab, click **Show secret**, then **Copy Snippet**. Restart `npm run dev` after editing the file.
+
+> [!WARNING]
+> `vercel env pull .env.local` **overwrites** the whole file, including your local admin password. Pull into a separate file instead and copy across the lines you need:
+>
+> ```bash
+> vercel env pull .env.vercel --environment=production
+> ```
+>
+> Variables marked *Sensitive* / *Secret* come down empty. Copy those from the dashboard instead.
+
+> [!NOTE]
+> Local development uses the **same** Redis database and Blob store as production, so saving from `localhost:3000/admin` changes the live site.
 
 > [!NOTE]
 > Without a database, the site renders the seed content in `src/content/defaults.ts` and the admin portal is read-only. After the first save, that file is only a fallback.
+
+**Rotating secrets:** **Rotate Upstash Secrets** (Settings → Environment Variables) issues new Redis tokens and immediately invalidates the old ones. Only use it if a token leaks. Afterwards, update `.env.local` and push or redeploy.
 
 **Security:** there is one password, stored only as a server env var. Sessions are HttpOnly, `SameSite=Strict` cookies signed with HMAC and valid for 7 days. Login is limited to 10 attempts per 15 minutes per IP. `/admin` is marked `noindex`. Changing `ADMIN_PASSWORD` signs out every session.
 
