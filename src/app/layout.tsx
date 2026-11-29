@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { VT323, IBM_Plex_Mono } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { VercelTracking } from "@/components/VercelTracking";
 import "./globals.css";
 import { getContent } from "@/lib/store";
 
@@ -45,8 +44,7 @@ export default function RootLayout({
     >
       <body className="min-h-full antialiased" suppressHydrationWarning>
         {children}
-        <Analytics />
-        <SpeedInsights />
+        <VercelTracking />
       </body>
     </html>
   );
