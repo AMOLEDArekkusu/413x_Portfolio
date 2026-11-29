@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { VT323, IBM_Plex_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { getContent } from "@/lib/store";
 
@@ -41,7 +42,10 @@ export default function RootLayout({
       className={`${vt323.variable} ${plexMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-full antialiased" suppressHydrationWarning>{children}</body>
+      <body className="min-h-full antialiased" suppressHydrationWarning>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
