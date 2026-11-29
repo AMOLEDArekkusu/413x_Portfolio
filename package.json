@@ -11,6 +11,7 @@
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
+    "@vercel/speed-insights": "^2.1.1",
     "motion": "^12.42.2",
     "next": "^16.2.10",
     "pdf-lib": "^1.17.1",
