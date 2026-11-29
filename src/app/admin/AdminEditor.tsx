@@ -518,30 +518,85 @@ function AboutSection({ content, update }: SectionProps) {
   );
 }
 
-/** Generate the resume from the current draft (unsaved edits included). */
-async function generateResume(content: PortfolioContent, mode: "preview" | "download") {
-  // Open the tab synchronously so pop-up blockers allow it.
-  const tab = mode === "preview" ? window.open("", "_blank") : null;
-  const res = await fetch("/admin/resume", {
+/** Generate the resume PDF from the current draft (unsaved edits included). */
+async function fetchResume(draft: string, signal?: AbortSignal) {
+  const res = await fetch("/admin/resume?inline=1", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(clean(content)),
+    body: draft,
+    signal,
   });
   if (!res.ok) {
-    tab?.close();
     throw new Error(res.status === 401 ? "Session expired — sign in again." : "Could not generate the PDF.");
   }
-  const url = URL.createObjectURL(await res.blob());
-  if (tab) {
-    tab.location.href = url;
-  } else {
-    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "Resume.pdf";
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    a.click();
-  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "Resume.pdf";
+  // Explicit type so the browser's PDF viewer renders it instead of saving it.
+  const blob = new Blob([await res.arrayBuffer()], { type: "application/pdf" });
+  return { blob, name };
+}
+
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Live, in-page PDF preview that re-renders (debounced) as the draft changes. */
+function ResumePreview({ draft }: { draft: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const { blob } = await fetchResume(draft, ctrl.signal);
+        const next = URL.createObjectURL(blob);
+        setUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return next;
+        });
+        setError(null);
+      } catch (err) {
+        if (ctrl.signal.aborted) return;
+        setError(err instanceof Error ? err.message : "Could not generate the PDF.");
+      } finally {
+        if (!ctrl.signal.aborted) setLoading(false);
+      }
+    }, 700);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [draft]);
+
+  useEffect(() => () => setUrl((prev) => (prev && URL.revokeObjectURL(prev), null)), []);
+
+  return (
+    <div className="mt-4">
+      <div className="mb-2 flex items-center justify-between font-mono text-[0.72rem] text-muted">
+        <span>{loading ? "Updating preview…" : "Live preview — updates as you edit"}</span>
+        {error && <span className="text-violet">{error}</span>}
+      </div>
+      <div className="relative overflow-hidden rounded-[3px] border border-line bg-white" style={{ aspectRatio: "210 / 297" }}>
+        {url ? (
+          <iframe key={url} src={`${url}#view=FitH&toolbar=0&navpanes=0`} title="Resume preview" className="h-full w-full" />
+        ) : (
+          <div className="flex h-full items-center justify-center font-mono text-[0.75rem] text-neutral-500">
+            Generating…
+          </div>
+        )}
+      </div>
+      <p className="mt-2 font-mono text-[0.68rem] text-muted">
+        Blank box? Some mobile browsers can&apos;t show PDFs inline. Use Download PDF instead.
+      </p>
+    </div>
+  );
 }
 
 /** Things that commonly get a resume rejected or mis-parsed by an ATS. */
@@ -568,20 +623,23 @@ function atsChecks(c: PortfolioContent) {
 function ResumeSection({ content, update }: SectionProps) {
   const r = content.resume;
   const set = <K extends keyof typeof r>(key: K, v: (typeof r)[K]) => update("resume", { ...r, [key]: v });
-  const [busy, setBusy] = useState<"preview" | "download" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const checks = atsChecks(content);
   const missing = checks.filter((c) => !c.ok).length;
+  const draft = useMemo(() => JSON.stringify(clean(content)), [content]);
 
-  const run = async (mode: "preview" | "download") => {
-    setBusy(mode);
+  const download = async () => {
+    setBusy(true);
     setError(null);
     try {
-      await generateResume(content, mode);
+      const { blob, name } = await fetchResume(draft);
+      downloadBlob(blob, name);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not generate the PDF.");
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
@@ -593,24 +651,25 @@ function ResumeSection({ content, update }: SectionProps) {
       <Card>
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => run("download")}
-            disabled={busy !== null}
+            onClick={download}
+            disabled={busy}
             className="flex items-center gap-2 rounded-[3px] border border-cyan bg-cyan px-4 py-2 font-mono text-[0.8rem] font-semibold text-surface disabled:opacity-50"
           >
-            <BsFileEarmarkPdf /> {busy === "download" ? "Generating…" : "Download PDF"}
+            <BsFileEarmarkPdf /> {busy ? "Generating…" : "Download PDF"}
           </button>
           <button
-            onClick={() => run("preview")}
-            disabled={busy !== null}
-            className="rounded-[3px] border border-cyan/50 px-4 py-2 font-mono text-[0.8rem] text-cyan hover:bg-cyan/10 disabled:opacity-50"
+            onClick={() => setShowPreview((v) => !v)}
+            aria-pressed={showPreview}
+            className="rounded-[3px] border border-cyan/50 px-4 py-2 font-mono text-[0.8rem] text-cyan hover:bg-cyan/10"
           >
-            {busy === "preview" ? "Opening…" : "Preview ↗"}
+            {showPreview ? "Hide preview" : "Live preview"}
           </button>
           <span className={`font-mono text-[0.75rem] ${missing ? "text-amber" : "text-cyan"}`}>
             {missing ? `${missing} ATS item${missing === 1 ? "" : "s"} to fill in` : "ATS checklist complete"}
           </span>
         </div>
         {error && <p className="mt-2 font-mono text-[0.72rem] text-violet">{error}</p>}
+        {showPreview && <ResumePreview draft={draft} />}
         <ul className="mt-4 grid gap-1 sm:grid-cols-2">
           {checks.map((c) => (
             <li key={c.text} className={`font-mono text-[0.74rem] ${c.ok ? "text-muted" : "text-amber"}`}>
