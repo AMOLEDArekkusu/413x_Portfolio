@@ -9,6 +9,7 @@ import {
   BsChevronDown,
   BsClockHistory,
   BsDownload,
+  BsFileEarmarkPdf,
   BsFiles,
   BsMoonStars,
   BsPlusLg,
@@ -44,6 +45,7 @@ const SECTIONS = [
   { id: "experience", label: "Experience" },
   { id: "skills", label: "Skills" },
   { id: "socials", label: "Socials" },
+  { id: "resume", label: "Resume (PDF)" },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
 
@@ -71,6 +73,10 @@ function clean(c: PortfolioContent): PortfolioContent {
     })),
     workExperience: c.workExperience.map((w) => ({ ...w, bullets: lines(w.bullets) })),
     skillGroups: c.skillGroups.map((g) => ({ ...g, items: lines(g.items) })),
+    resume: {
+      ...c.resume,
+      education: c.resume.education.map((e) => ({ ...e, details: lines(e.details) })),
+    },
   };
 }
 
@@ -189,6 +195,9 @@ export function AdminEditor({
               setStatus({ kind: "info", text: `Loaded version from ${when} — Save to restore it.` });
             }}
           />
+          <IconButton label="Resume PDF" onClick={() => setSection("resume")}>
+            <BsFileEarmarkPdf />
+          </IconButton>
           <IconButton label="Export JSON" onClick={exportJson}>
             <BsDownload />
           </IconButton>
@@ -411,6 +420,7 @@ export function AdminEditor({
               />
             </Section>
           )}
+          {section === "resume" && <ResumeSection content={content} update={update} />}
           {section === "socials" && (
             <Section title="Socials" hint="The GitHub entry also powers the Terminal icon in the dock.">
               <ListEditor
@@ -503,6 +513,187 @@ function AboutSection({ content, update }: SectionProps) {
         create={() => ""}
         title={(p, i) => (p ? p.slice(0, 70) + (p.length > 70 ? "…" : "") : `Paragraph ${i + 1}`)}
         render={(p, set) => <Field label="Text" multiline rows={5} value={p} onChange={set} />}
+      />
+    </Section>
+  );
+}
+
+/** Generate the resume from the current draft (unsaved edits included). */
+async function generateResume(content: PortfolioContent, mode: "preview" | "download") {
+  // Open the tab synchronously so pop-up blockers allow it.
+  const tab = mode === "preview" ? window.open("", "_blank") : null;
+  const res = await fetch("/admin/resume", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(clean(content)),
+  });
+  if (!res.ok) {
+    tab?.close();
+    throw new Error(res.status === 401 ? "Session expired — sign in again." : "Could not generate the PDF.");
+  }
+  const url = URL.createObjectURL(await res.blob());
+  if (tab) {
+    tab.location.href = url;
+  } else {
+    const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "Resume.pdf";
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Things that commonly get a resume rejected or mis-parsed by an ATS. */
+function atsChecks(c: PortfolioContent) {
+  const r = c.resume;
+  const edu = r.education.filter((e) => e.degree.trim() || e.institution.trim());
+  return [
+    { ok: Boolean(c.profile.name.trim()), text: "Full name (Profile)" },
+    { ok: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.profile.email.trim()), text: "Valid email (Profile)" },
+    { ok: Boolean(r.phone.trim()), text: "Phone number" },
+    { ok: Boolean(r.location.trim()), text: "City / country" },
+    { ok: Boolean(r.title.trim()), text: "Target job title (match the job ad wording)" },
+    { ok: Boolean((r.summary || c.profile.lead).trim()), text: "Objective" },
+    { ok: edu.length > 0 && edu.every((e) => e.degree.trim() && e.period.trim()), text: "Education: degree name and dates" },
+    { ok: c.skillGroups.some((g) => g.items.some((i) => i.trim())), text: "Skills listed as keywords" },
+    {
+      ok: c.workExperience.every((w) => w.period.trim() && w.bullets.some((b) => b.trim())),
+      text: "Every job has dates and at least one bullet",
+    },
+    { ok: c.socials.some((s) => /linkedin\.com/i.test(s.href)), text: "LinkedIn URL (Socials)" },
+  ];
+}
+
+function ResumeSection({ content, update }: SectionProps) {
+  const r = content.resume;
+  const set = <K extends keyof typeof r>(key: K, v: (typeof r)[K]) => update("resume", { ...r, [key]: v });
+  const [busy, setBusy] = useState<"preview" | "download" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const checks = atsChecks(content);
+  const missing = checks.filter((c) => !c.ok).length;
+
+  const run = async (mode: "preview" | "download") => {
+    setBusy(mode);
+    setError(null);
+    try {
+      await generateResume(content, mode);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not generate the PDF.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Section
+      title="Resume (PDF)"
+      hint="An ATS-friendly, single-column PDF built from Profile, Skills, Experience, Projects, Coursework and certificates, plus the fields below. Uses your current edits, even unsaved ones."
+    >
+      <Card>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => run("download")}
+            disabled={busy !== null}
+            className="flex items-center gap-2 rounded-[3px] border border-cyan bg-cyan px-4 py-2 font-mono text-[0.8rem] font-semibold text-surface disabled:opacity-50"
+          >
+            <BsFileEarmarkPdf /> {busy === "download" ? "Generating…" : "Download PDF"}
+          </button>
+          <button
+            onClick={() => run("preview")}
+            disabled={busy !== null}
+            className="rounded-[3px] border border-cyan/50 px-4 py-2 font-mono text-[0.8rem] text-cyan hover:bg-cyan/10 disabled:opacity-50"
+          >
+            {busy === "preview" ? "Opening…" : "Preview ↗"}
+          </button>
+          <span className={`font-mono text-[0.75rem] ${missing ? "text-amber" : "text-cyan"}`}>
+            {missing ? `${missing} ATS item${missing === 1 ? "" : "s"} to fill in` : "ATS checklist complete"}
+          </span>
+        </div>
+        {error && <p className="mt-2 font-mono text-[0.72rem] text-violet">{error}</p>}
+        <ul className="mt-4 grid gap-1 sm:grid-cols-2">
+          {checks.map((c) => (
+            <li key={c.text} className={`font-mono text-[0.74rem] ${c.ok ? "text-muted" : "text-amber"}`}>
+              {c.ok ? "✓" : "○"} {c.text}
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      <h3 className="mb-2 mt-6 font-mono text-[0.75rem] uppercase tracking-wide text-muted">Contact &amp; objective</h3>
+      <Card>
+        <Grid>
+          <Field
+            label="Target job title"
+            value={r.title}
+            onChange={(v) => set("title", v)}
+            placeholder="Network Engineer Intern"
+            hint="Falls back to Profile role"
+          />
+          <Field label="Phone" value={r.phone} onChange={(v) => set("phone", v)} placeholder="+60 12-345 6789" />
+          <Field label="Location" value={r.location} onChange={(v) => set("location", v)} placeholder="Ipoh, Perak, Malaysia" />
+        </Grid>
+        <Field
+          label="Objective"
+          multiline
+          rows={3}
+          value={r.summary}
+          onChange={(v) => set("summary", v)}
+          placeholder="Final-year Electronic Engineering student seeking a network engineering role, bringing MATLAB, Python and hands-on IT support experience."
+          hint="1–2 lines: degree + skills matching the job ad. Falls back to Profile lead"
+        />
+        <label className="mb-1 flex cursor-pointer items-center gap-2 font-mono text-[0.78rem] text-fg">
+          <input
+            type="checkbox"
+            checked={r.includeProjects}
+            onChange={(e) => set("includeProjects", e.target.checked)}
+            className="accent-[var(--cyan)]"
+          />
+          Include Projects section
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 font-mono text-[0.78rem] text-fg">
+          <input
+            type="checkbox"
+            checked={r.includeCoursework}
+            onChange={(e) => set("includeCoursework", e.target.checked)}
+            className="accent-[var(--cyan)]"
+          />
+          Include Relevant Coursework under Education
+        </label>
+      </Card>
+
+      <h3 className="mb-2 mt-6 font-mono text-[0.75rem] uppercase tracking-wide text-muted">Education</h3>
+      <ListEditor
+        items={r.education}
+        onChange={(v) => set("education", v)}
+        create={() => ({ degree: "", institution: "", period: "", location: "", details: [] })}
+        title={(e) => e.degree || e.institution || "New education"}
+        subtitle={(e) => [e.institution, e.period].filter(Boolean).join(" · ")}
+        render={(e, setE) => (
+          <>
+            <Grid>
+              <Field
+                label="Degree"
+                value={e.degree}
+                onChange={(degree) => setE({ ...e, degree })}
+                placeholder="Bachelor of Engineering (Honours) …"
+              />
+              <Field label="Institution" value={e.institution} onChange={(institution) => setE({ ...e, institution })} />
+              <Field
+                label="Period"
+                value={e.period}
+                onChange={(period) => setE({ ...e, period })}
+                placeholder="Jun 2022 – Jun 2026"
+              />
+              <Field label="Location" value={e.location ?? ""} onChange={(location) => setE({ ...e, location })} />
+            </Grid>
+            <LinesField
+              label="Details (one per line) — CGPA if 3.5+, honours, awards"
+              value={e.details}
+              onChange={(details) => setE({ ...e, details })}
+            />
+          </>
+        )}
       />
     </Section>
   );

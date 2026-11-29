@@ -64,6 +64,28 @@ export type SkillGroup = {
 
 export type Social = { icon: string; name: string; handle: string; href: string };
 
+export type Education = {
+  degree: string;
+  institution: string;
+  period: string;
+  location?: string;
+  /** Extra lines such as CGPA, honours or awards. */
+  details: string[];
+};
+
+/** Fields used only by the generated ATS resume (PDF), on top of the portfolio content. */
+export type Resume = {
+  /** Target job title shown under your name; falls back to profile.role. */
+  title: string;
+  phone: string;
+  location: string;
+  /** Professional summary; falls back to profile.lead. */
+  summary: string;
+  education: Education[];
+  includeCoursework: boolean;
+  includeProjects: boolean;
+};
+
 export type PortfolioContent = {
   profile: Profile;
   about: About;
@@ -73,6 +95,7 @@ export type PortfolioContent = {
   workExperience: WorkExperience[];
   skillGroups: SkillGroup[];
   socials: Social[];
+  resume: Resume;
 };
 
 // ---------------------------------------------------------------------------
@@ -168,5 +191,28 @@ export function normalizeContent(input: unknown, fallback: PortfolioContent): Po
           href: safeHref(str(o.href)),
         }))
       : fallback.socials,
+    resume: normalizeResume(input.resume, fallback.resume),
+  };
+}
+
+function normalizeResume(input: unknown, fallback: Resume): Resume {
+  if (!isObj(input)) return fallback;
+  const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
+  return {
+    title: str(input.title, fallback.title),
+    phone: str(input.phone, fallback.phone),
+    location: str(input.location, fallback.location),
+    summary: str(input.summary, fallback.summary),
+    education: Array.isArray(input.education)
+      ? list(input.education, (o) => ({
+          degree: str(o.degree),
+          institution: str(o.institution),
+          period: str(o.period),
+          location: str(o.location) || undefined,
+          details: strList(o.details),
+        }))
+      : fallback.education,
+    includeCoursework: bool(input.includeCoursework, fallback.includeCoursework),
+    includeProjects: bool(input.includeProjects, fallback.includeProjects),
   };
 }

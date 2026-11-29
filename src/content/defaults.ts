@@ -4,7 +4,7 @@
 // admin portal and stored in Redis; you don't need to touch this file.
 // ---------------------------------------------------------------------------
 
-import type { PortfolioContent, Project, SkillGroup, WorkExperience } from "./types";
+import type { PortfolioContent, Project, Resume, SkillGroup, WorkExperience } from "./types";
 
 const profile = {
   name: "Yap Yu Jie",
@@ -134,6 +134,25 @@ const socials = [
   { icon: "[@]", name: "Email", handle: profile.email, href: `mailto:${profile.email}` },
 ];
 
+// Fill in degree / dates / phone in /admin → Resume before sending the PDF out.
+const resume: Resume = {
+  title: "",
+  phone: "",
+  location: "Malaysia",
+  summary: "",
+  education: [
+    {
+      degree: "",
+      institution: "Universiti Tunku Abdul Rahman (UTAR)",
+      period: "",
+      location: "Malaysia",
+      details: [],
+    },
+  ],
+  includeCoursework: true,
+  includeProjects: true,
+};
+
 export const defaultContent: PortfolioContent = {
   profile,
   about,
@@ -143,4 +162,5 @@ export const defaultContent: PortfolioContent = {
   workExperience,
   skillGroups,
   socials,
+  resume,
 };
