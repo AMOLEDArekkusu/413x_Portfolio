@@ -31,5 +31,6 @@ export async function POST(req: Request) {
   if (!(await isAdmin())) return new Response("Unauthorized", { status: 401 });
   const body = await req.json().catch(() => null);
   if (!body) return new Response("Invalid JSON", { status: 400 });
-  return respond(normalizeContent(body, defaultContent), true);
+  const inline = new URL(req.url).searchParams.has("inline");
+  return respond(normalizeContent(body, defaultContent), !inline);
 }
