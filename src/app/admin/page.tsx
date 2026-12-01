@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { isAdmin, isAuthConfigured } from "@/lib/auth";
-import { getContentForEditing, isStoreConfigured } from "@/lib/store";
+import { getContentForEditing, getLastSavedAt, isStoreConfigured } from "@/lib/store";
 import { LoginForm } from "./LoginForm";
 import { AdminEditor } from "./AdminEditor";
 
@@ -24,9 +24,10 @@ export default async function AdminPage() {
   if (!(await isAdmin())) return <LoginForm />;
 
   let content;
+  let lastSavedAt: string | null = null;
   let loadError: string | null = null;
   try {
-    content = await getContentForEditing();
+    [content, lastSavedAt] = await Promise.all([getContentForEditing(), getLastSavedAt()]);
   } catch (err) {
     loadError = err instanceof Error ? err.message : "Could not load content.";
   }
@@ -38,6 +39,7 @@ export default async function AdminPage() {
   return (
     <AdminEditor
       initial={content}
+      initialSavedAt={lastSavedAt}
       storeConfigured={isStoreConfigured()}
       blobConfigured={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
     />

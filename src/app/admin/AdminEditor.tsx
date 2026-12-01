@@ -96,15 +96,18 @@ function clean(c: PortfolioContent): PortfolioContent {
 
 export function AdminEditor({
   initial,
+  initialSavedAt,
   storeConfigured,
   blobConfigured,
 }: {
   initial: PortfolioContent;
+  initialSavedAt: string | null;
   storeConfigured: boolean;
   blobConfigured: boolean;
 }) {
   const [content, setContent] = useState(initial);
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(initial));
+  const [lastSavedAt, setLastSavedAt] = useState(initialSavedAt);
   const [section, setSection] = useState<SectionId>("profile");
   // Bumped when content is replaced wholesale (import / history) to reset list editors.
   const [version, setVersion] = useState(0);
@@ -129,7 +132,8 @@ export function AdminEditor({
       if (res.ok) {
         setContent(cleaned);
         setSavedJson(JSON.stringify(cleaned));
-        setStatus({ kind: "ok", text: `Saved · live at ${new Date(res.savedAt).toLocaleTimeString()}` });
+        setLastSavedAt(res.savedAt);
+        setStatus({ kind: "ok", text: "Saved · live now" });
       } else {
         setStatus({ kind: "error", text: res.error });
       }
@@ -197,6 +201,15 @@ export function AdminEditor({
             </span>
           )}
           {dirty && !saving && <span className="font-mono text-[0.75rem] text-amber">● unsaved</span>}
+          {lastSavedAt && (
+            <span className="font-mono text-[0.75rem] text-muted">
+              Last saved{" "}
+              {/* Formatted in the viewer's locale/timezone, which differs from the server's. */}
+              <time dateTime={lastSavedAt} suppressHydrationWarning>
+                {formatSavedAt(lastSavedAt)}
+              </time>
+            </span>
+          )}
 
           <HistoryMenu
             onPick={(c, when) => {
@@ -961,6 +974,10 @@ function SkillGroupEditor({ group: g, set }: { group: SkillGroup; set: (g: Skill
       )}
     </>
   );
+}
+
+function formatSavedAt(iso: string) {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
 }
 
 // ---------------------------------------------------------------------------
