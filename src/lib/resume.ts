@@ -1,8 +1,8 @@
 // Builds an ATS-friendly, fresh-graduate resume PDF from the portfolio content.
 //
 // Layout (top to bottom): centred name + target role, contact lines between two
-// rules, then Objective, Education, Experience, Skills (+ additional info),
-// Certifications, Projects — each a bold heading over a thin rule. Sized to fit
+// rules, then Objective, Education (+ linked achievements), Experience, Skills
+// (+ additional info), Certifications, Projects, Awards & Competitions — each a bold heading over a thin rule. Sized to fit
 // a typical graduate resume on one A4 page.
 //
 // ATS rules this follows on purpose:
@@ -32,7 +32,17 @@ import {
   type PDFPage,
 } from "pdf-lib";
 import type { PortfolioContent } from "@/content/types";
-import { formatPeriod, pdfProjects, pdfSkillGroups, projectBullets, stripBullet } from "@/lib/resumeFormat";
+import {
+  achievementLine,
+  educationKey,
+  formatPeriod,
+  pdfAchievements,
+  pdfProjects,
+  pdfSkillGroups,
+  projectBullets,
+  stripBullet,
+  toBullets,
+} from "@/lib/resumeFormat";
 
 // A4 with ~0.65in side margins.
 const PAGE_W = 595.28;
@@ -320,6 +330,7 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
 
   // ---- Education ----
   const education = resume.education.filter((e) => e.degree.trim() || e.institution.trim());
+  const awards = pdfAchievements(content);
   const courses = resume.includeCoursework ? content.coursework.map((c) => c.title.trim()).filter(Boolean) : [];
   section("Education", [
     ...education.map((e) => () => {
@@ -328,6 +339,7 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
       if (e.degree.trim()) entryHeader(e.degree, school, formatPeriod(e.period));
       else entryHeader(school, formatPeriod(e.period));
       e.details.forEach(bullet);
+      (awards.byEducation.get(educationKey(e)) ?? []).forEach((a) => bullet(achievementLine(a)));
     }),
     ...(courses.length ? [() => labelled("Relevant Coursework", courses.join(", "))] : []),
   ], 2);
@@ -386,6 +398,17 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
       const tools = p.pills.map((x) => x.trim()).filter(Boolean).join(", ");
       entryHeader(p.status === "In progress" ? `${p.title.trim()} (In Progress)` : p.title, tools);
       projectBullets(p).forEach(bullet);
+    }),
+  );
+
+  // ---- Awards & Competitions (achievements not listed under an education entry) ----
+  section(
+    "Awards & Competitions",
+    awards.standalone.map((a) => () => {
+      // Title | Result | Organizer, Location | Period
+      const org = [a.organizer, a.location].map((s) => s?.trim()).filter(Boolean).join(", ");
+      entryHeader(a.title, a.result, org, formatPeriod(a.period));
+      toBullets(a.description).forEach(bullet);
     }),
   );
 

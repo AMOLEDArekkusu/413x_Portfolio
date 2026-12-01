@@ -19,8 +19,13 @@ import {
 } from "react-icons/bs";
 import { useTheme } from "@/lib/useTheme";
 import {
+  ACHIEVEMENT_CATEGORIES,
   PROJECT_STATUSES,
+  hasEvidence,
   normalizeContent,
+  type Achievement,
+  type AchievementCategory,
+  type Education,
   type PortfolioContent,
   type Project,
   type ProjectStatus,
@@ -30,6 +35,7 @@ import { FILE_MAX_BYTES, IMAGE_TYPES, PDF_TYPE, PPTX_TYPE, fileKind, formatBytes
 import {
   MONTHS,
   buildPeriod,
+  educationKey,
   isGenericLocation,
   isMalformedPeriod,
   orderedSkillGroups,
@@ -53,6 +59,7 @@ const SECTIONS = [
   { id: "projects", label: "Projects" },
   { id: "stats", label: "Stats" },
   { id: "experience", label: "Experience" },
+  { id: "achievements", label: "Achievements" },
   { id: "skills", label: "Skills" },
   { id: "socials", label: "Socials" },
   { id: "resume", label: "Resume (PDF)" },
@@ -82,6 +89,7 @@ function clean(c: PortfolioContent): PortfolioContent {
       attachments: (p.attachments ?? []).filter((f) => f.url.trim()),
     })),
     workExperience: c.workExperience.map((w) => ({ ...w, bullets: lines(w.bullets) })),
+    achievements: c.achievements.map((a) => ({ ...a, evidence: a.evidence.filter((f) => f.url.trim()) })),
     skillGroups: c.skillGroups.map((g) => ({ ...g, items: lines(g.items) })),
     resume: {
       ...c.resume,
@@ -127,6 +135,15 @@ export function AdminEditor({
       return;
     }
     const cleaned = clean(content);
+    const unproven = cleaned.achievements.filter((a) => !hasEvidence(a));
+    if (unproven.length) {
+      setSection("achievements");
+      setStatus({
+        kind: "error",
+        text: `Upload evidence for: ${unproven.map((a) => a.title || "untitled achievement").join(", ")}`,
+      });
+      return;
+    }
     startSaving(async () => {
       const res = await save(cleaned);
       if (res.ok) {
@@ -432,6 +449,34 @@ export function AdminEditor({
               />
             </Section>
           )}
+          {section === "achievements" && (
+            <Section
+              title="Achievements"
+              hint="Competitions, hackathons and awards. Each one needs at least one evidence file (certificate, photo, slides) before you can save."
+            >
+              <ListEditor
+                items={content.achievements}
+                onChange={(v) => update("achievements", v)}
+                create={(): Achievement => ({
+                  title: "",
+                  category: "Competition",
+                  result: "",
+                  organizer: "",
+                  period: "",
+                  location: "",
+                  description: "",
+                  evidence: [{ label: "Certificate", url: "" }],
+                })}
+                title={(a) => a.title || "New achievement"}
+                subtitle={(a) =>
+                  [a.category, a.result, hasEvidence(a) ? "" : "⚠ no evidence"].filter(Boolean).join(" · ")
+                }
+                render={(a, set) => (
+                  <AchievementEditor achievement={a} set={set} education={content.resume.education} />
+                )}
+              />
+            </Section>
+          )}
           {section === "skills" && (
             <Section title="Skill groups" hint="Attach a certificate to make the card clickable.">
               <ListEditor
@@ -712,6 +757,23 @@ function ResumeSection({ content, update }: SectionProps) {
   };
   const setProject = (i: number, next: Project) =>
     update("projects", content.projects.map((p, x) => (x === i ? next : p)));
+  const setAchievement = (i: number, next: Achievement) =>
+    update("achievements", content.achievements.map((a, x) => (x === i ? next : a)));
+  // Achievements link to education by degree + institution; when exactly one entry is
+  // renamed, move its links along so they don't silently fall back to the Awards section.
+  const setEducation = (next: Education[]) => {
+    const prev = r.education;
+    set("education", next);
+    if (next.length !== prev.length) return;
+    const renamed = next
+      .map((e, i) => [educationKey(prev[i]), educationKey(e)] as const)
+      .filter(([from, to]) => from !== to);
+    if (renamed.length !== 1) return;
+    const [from, to] = renamed[0];
+    if (content.achievements.some((a) => a.education === from)) {
+      update("achievements", content.achievements.map((a) => (a.education === from ? { ...a, education: to } : a)));
+    }
+  };
 
   const download = async () => {
     setBusy(true);
@@ -729,7 +791,7 @@ function ResumeSection({ content, update }: SectionProps) {
   return (
     <Section
       title="Resume (PDF)"
-      hint="An ATS-friendly, single-column PDF built from Profile, Skills, Experience, Projects, Coursework and certificates, plus the fields below. Uses your current edits, even unsaved ones."
+      hint="An ATS-friendly, single-column PDF built from Profile, Skills, Experience, Projects, Achievements, Coursework and certificates, plus the fields below. Uses your current edits, even unsaved ones."
     >
       <Card>
         <div className="flex flex-wrap items-center gap-2">
@@ -808,6 +870,15 @@ function ResumeSection({ content, update }: SectionProps) {
             className="accent-[var(--cyan)]"
           />
           Include Relevant Coursework under Education
+        </label>
+        <label className="mt-1 flex cursor-pointer items-center gap-2 font-mono text-[0.78rem] text-fg">
+          <input
+            type="checkbox"
+            checked={r.includeAchievements}
+            onChange={(e) => set("includeAchievements", e.target.checked)}
+            className="accent-[var(--cyan)]"
+          />
+          Include achievements (Awards &amp; Competitions, or under Education)
         </label>
       </Card>
 
@@ -892,10 +963,44 @@ function ResumeSection({ content, update }: SectionProps) {
         </>
       )}
 
+      {r.includeAchievements && (
+        <>
+          <h3 className="mb-2 mt-6 font-mono text-[0.75rem] uppercase tracking-wide text-muted">
+            Achievements in PDF
+          </h3>
+          <Card>
+            <p className="mb-3 text-sm text-muted">
+              Untick to leave out. Link one to an Education entry to print it as a line under that degree; otherwise it
+              goes in its own Awards &amp; Competitions section.
+            </p>
+            {content.achievements.length === 0 && (
+              <p className="font-mono text-[0.75rem] text-muted">No achievements yet (Achievements tab).</p>
+            )}
+            <div className="flex flex-col gap-3">
+              {content.achievements.map((a, i) => (
+                <div key={i}>
+                  <p className="mb-1.5 flex items-center gap-2 truncate text-sm font-semibold text-fg">
+                    {a.title || "Untitled achievement"}
+                    {!hasEvidence(a) && (
+                      <span className="font-mono text-[0.7rem] font-normal text-amber">no evidence: not printed</span>
+                    )}
+                  </p>
+                  <AchievementPdfControls
+                    achievement={a}
+                    set={(next) => setAchievement(i, next)}
+                    education={r.education}
+                  />
+                </div>
+              ))}
+            </div>
+          </Card>
+        </>
+      )}
+
       <h3 className="mb-2 mt-6 font-mono text-[0.75rem] uppercase tracking-wide text-muted">Education</h3>
       <ListEditor
         items={r.education}
-        onChange={(v) => set("education", v)}
+        onChange={setEducation}
         create={() => ({ degree: "", institution: "", period: "", location: "", details: [] })}
         title={(e) => e.degree || e.institution || "New education"}
         subtitle={(e) => [e.institution, e.period].filter(Boolean).join(" · ")}
@@ -933,8 +1038,151 @@ function StatsHelper({ content }: { content: PortfolioContent }) {
   return (
     <p className="mb-4 font-mono text-[0.74rem] text-muted">
       For reference: {content.projects.length} projects, {hackathons} hackathon
-      {hackathons === 1 ? "" : "s"}, {content.workExperience.length} roles.
+      {hackathons === 1 ? "" : "s"}, {content.workExperience.length} roles,{" "}
+      {content.achievements.length} achievement{content.achievements.length === 1 ? "" : "s"}.
     </p>
+  );
+}
+
+function AchievementEditor({
+  achievement: a,
+  set,
+  education,
+}: {
+  achievement: Achievement;
+  set: (a: Achievement) => void;
+  education: Education[];
+}) {
+  const proven = hasEvidence(a);
+  return (
+    <>
+      <Grid>
+        <Field
+          label="Title"
+          value={a.title}
+          onChange={(title) => set({ ...a, title })}
+          placeholder="AMD Developer Hackathon ACT II"
+        />
+        <Select
+          label="Category"
+          value={a.category}
+          options={ACHIEVEMENT_CATEGORIES.map((c) => ({ value: c, label: c }))}
+          onChange={(category) => set({ ...a, category: category as AchievementCategory })}
+        />
+        <Field
+          label="Result"
+          value={a.result}
+          onChange={(result) => set({ ...a, result })}
+          placeholder="Champion, Finalist, Participant…"
+        />
+        <Field
+          label="Organizer"
+          value={a.organizer}
+          onChange={(organizer) => set({ ...a, organizer })}
+          placeholder="AMD, UTAR, IEEE…"
+        />
+        <Field label="Location" value={a.location ?? ""} onChange={(location) => set({ ...a, location })} />
+      </Grid>
+      <PeriodPicker value={a.period} onChange={(period) => set({ ...a, period })} presentLabel="Ongoing" />
+      <Field
+        label="Description"
+        multiline
+        rows={3}
+        value={a.description}
+        onChange={(description) => set({ ...a, description })}
+        placeholder="What you built or did, and with whom."
+      />
+      <AchievementPdfControls achievement={a} set={set} education={education} />
+      <h3 className="mb-2 mt-4 flex items-center gap-2 font-mono text-[0.7rem] uppercase tracking-wide text-muted">
+        Evidence of participation <span className="text-violet">*</span>
+        {!proven && <span className="normal-case tracking-normal text-amber">required: upload at least one file</span>}
+      </h3>
+      <ListEditor
+        items={a.evidence}
+        onChange={(evidence) => set({ ...a, evidence })}
+        create={() => ({ label: "", url: "" })}
+        title={(f) => f.label || "New evidence"}
+        subtitle={(f) => (f.url ? fileKind(f.url) : "no file yet")}
+        render={(f, setF) => (
+          <>
+            <Field
+              label="Label"
+              value={f.label}
+              onChange={(label) => setF({ ...f, label })}
+              placeholder="Certificate, team photo, slides…"
+            />
+            <FileField
+              label="File"
+              accept={[...IMAGE_TYPES, PDF_TYPE, PPTX_TYPE]}
+              hint="Image, PDF or PPTX"
+              value={f.url || null}
+              onChange={(url) => setF({ ...f, url: url ?? "" })}
+            />
+          </>
+        )}
+      />
+    </>
+  );
+}
+
+/** Resume-only switches for one achievement: include in the PDF, and where (standalone section or under a degree). */
+function AchievementPdfControls({
+  achievement: a,
+  set,
+  education,
+}: {
+  achievement: Achievement;
+  set: (a: Achievement) => void;
+  education: Education[];
+}) {
+  const included = a.includeInPdf !== false;
+  const seen = new Set<string>();
+  const options = [{ value: "", label: "Awards & Competitions section" }];
+  for (const e of education) {
+    if (!e.degree.trim() && !e.institution.trim()) continue;
+    const key = educationKey(e);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    options.push({
+      value: key,
+      label: `Education: ${[e.degree.trim(), e.institution.trim()].filter(Boolean).join(", ")}`,
+    });
+  }
+  const dangling = Boolean(a.education) && !seen.has(a.education!);
+  if (dangling) options.push({ value: a.education!, label: "⚠ Removed education entry" });
+
+  return (
+    <div className="mb-1 rounded-[3px] border border-dashed border-line p-3">
+      <label className="mb-3 flex cursor-pointer items-center gap-2 font-mono text-[0.78rem] text-fg">
+        <input
+          type="checkbox"
+          checked={included}
+          onChange={(e) => set({ ...a, includeInPdf: e.target.checked ? undefined : false })}
+          className="accent-[var(--cyan)]"
+        />
+        Include in resume PDF
+      </label>
+      {included && (
+        <>
+          <Select
+            label="Show in resume under"
+            value={a.education ?? ""}
+            options={options}
+            onChange={(v) => set({ ...a, education: v || undefined })}
+          />
+          {dangling && (
+            <p className="-mt-2 mb-2 font-mono text-[0.7rem] text-amber">
+              That education entry no longer exists, so this prints in the Awards &amp; Competitions section.
+            </p>
+          )}
+          {options.length === 1 && (
+            <p className="-mt-2 mb-2 font-mono text-[0.7rem] text-muted">
+              Add a degree under Resume (PDF) → Education to list this under it.
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

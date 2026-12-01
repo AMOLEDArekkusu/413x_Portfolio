@@ -36,6 +36,7 @@ function buildItems(email: string): FinderItem[] {
     { id: "skills", name: "Skills.txt", kind: "file", tab: "skills" },
     { id: "academic", name: "Academic.txt", kind: "file", tab: "academic" },
     { id: "experience", name: "Experience.txt", kind: "file", tab: "experience" },
+    { id: "achievements", name: "Achievements", kind: "folder", tab: "achievements" },
     { id: "elsewhere", name: "Elsewhere.txt", kind: "file", tab: "elsewhere" },
     { id: "contact", name: "Contact.vcf", kind: "contact", href: `mailto:${email}` },
   ];
