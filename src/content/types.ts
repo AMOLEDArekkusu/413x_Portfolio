@@ -37,6 +37,10 @@ export type Project = {
   pills: string[];
   status: ProjectStatus;
   attachments?: Attachment[];
+  /** Resume PDF only: false hides this project from the PDF (default: shown). */
+  includeInPdf?: boolean;
+  /** Resume PDF only: short 1–2 line version used instead of the description. */
+  resumeSummary?: string;
 };
 
 export type Stat = { value: string; label: string };
@@ -60,6 +64,8 @@ export type SkillGroup = {
   category: string;
   items: string[];
   certificate?: Certificate;
+  /** Resume PDF only: false hides this category from the PDF's Skills (default: shown). */
+  includeInPdf?: boolean;
 };
 
 export type Social = { icon: string; name: string; handle: string; href: string };
@@ -84,6 +90,10 @@ export type Resume = {
   education: Education[];
   includeCoursework: boolean;
   includeProjects: boolean;
+  /** One line such as "Languages: English, Bahasa Malaysia | Own transport". */
+  additionalInfo: string;
+  /** Skill categories in the order the PDF lists them; unlisted ones follow. */
+  skillOrder: string[];
 };
 
 export type PortfolioContent = {
@@ -108,6 +118,7 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const str = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : fallback);
 const strList = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+const optBool = (v: unknown): boolean | undefined => (typeof v === "boolean" ? v : undefined);
 const list = <T>(v: unknown, fn: (o: Obj) => T): T[] => (Array.isArray(v) ? v.filter(isObj).map(fn) : []);
 
 // Block script URLs; allow http(s), mailto, tel and site-relative links.
@@ -156,6 +167,8 @@ export function normalizeContent(input: unknown, fallback: PortfolioContent): Po
             label: str(f.label),
             url: safeImage(str(f.url)),
           })).filter((f) => f.url),
+          includeInPdf: optBool(o.includeInPdf),
+          resumeSummary: str(o.resumeSummary) || undefined,
         }))
       : fallback.projects,
     stats: Array.isArray(input.stats)
@@ -181,6 +194,7 @@ export function normalizeContent(input: unknown, fallback: PortfolioContent): Po
                 image: safeImage(str(o.certificate.image)) || null,
               }
             : undefined,
+          includeInPdf: optBool(o.includeInPdf),
         }))
       : fallback.skillGroups,
     socials: Array.isArray(input.socials)
@@ -214,5 +228,7 @@ function normalizeResume(input: unknown, fallback: Resume): Resume {
       : fallback.education,
     includeCoursework: bool(input.includeCoursework, fallback.includeCoursework),
     includeProjects: bool(input.includeProjects, fallback.includeProjects),
+    additionalInfo: str(input.additionalInfo, fallback.additionalInfo),
+    skillOrder: Array.isArray(input.skillOrder) ? strList(input.skillOrder) : fallback.skillOrder,
   };
 }

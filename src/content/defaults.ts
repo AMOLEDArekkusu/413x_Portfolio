@@ -151,6 +151,8 @@ const resume: Resume = {
   ],
   includeCoursework: true,
   includeProjects: true,
+  additionalInfo: "",
+  skillOrder: [],
 };
 
 export const defaultContent: PortfolioContent = {

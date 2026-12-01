@@ -22,10 +22,12 @@ import {
   PROJECT_STATUSES,
   normalizeContent,
   type PortfolioContent,
+  type Project,
   type ProjectStatus,
   type SkillGroup,
 } from "@/content/types";
 import { FILE_MAX_BYTES, IMAGE_TYPES, PDF_TYPE, PPTX_TYPE, fileKind, formatBytes } from "@/lib/files";
+import { formatPeriod, isGenericLocation, isMalformedPeriod, orderedSkillGroups } from "@/lib/resumeFormat";
 import { loadHistory, logout, save } from "./actions";
 
 /** Whether Vercel Blob is connected; without it only small images can be uploaded (stored in Redis). */
@@ -390,6 +392,7 @@ export function AdminEditor({
                         value={w.period}
                         onChange={(period) => set({ ...w, period })}
                         placeholder="Oct 2025 – Jan 2026"
+                        hint={periodHint(w.period)}
                       />
                       <Field
                         label="Location"
@@ -599,15 +602,32 @@ function ResumePreview({ draft }: { draft: string }) {
   );
 }
 
-/** Things that commonly get a resume rejected or mis-parsed by an ATS. */
-function atsChecks(c: PortfolioContent) {
+/** Shows how the PDF will print a period that isn't written as "MMM YYYY – MMM YYYY". */
+function periodHint(period: string) {
+  if (!isMalformedPeriod(period)) return undefined;
+  const out = formatPeriod(period);
+  return out !== period.trim() ? `PDF: ${out}` : "Use “MMM YYYY – MMM YYYY”";
+}
+
+/** Things that commonly get a resume rejected or mis-parsed by an ATS. `pages` is null while counting. */
+function atsChecks(c: PortfolioContent, pages: number | null) {
   const r = c.resume;
   const edu = r.education.filter((e) => e.degree.trim() || e.institution.trim());
+  const badDates = [
+    ...c.workExperience.filter((w) => isMalformedPeriod(w.period)).map((w) => w.role || w.company || "a job"),
+    ...edu.filter((e) => isMalformedPeriod(e.period)).map((e) => e.degree || e.institution),
+  ];
+  const genericLocation = Boolean(r.location.trim()) && isGenericLocation(r.location);
   return [
     { ok: Boolean(c.profile.name.trim()), text: "Full name (Profile)" },
     { ok: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.profile.email.trim()), text: "Valid email (Profile)" },
     { ok: Boolean(r.phone.trim()), text: "Phone number" },
-    { ok: Boolean(r.location.trim()), text: "City / country" },
+    {
+      ok: Boolean(r.location.trim()) && !genericLocation,
+      text: genericLocation
+        ? `Location too generic (“${r.location.trim()}”): use “City, State, Country”`
+        : "Location as “City, State, Country”",
+    },
     { ok: Boolean(r.title.trim()), text: "Target job title (match the job ad wording)" },
     { ok: Boolean((r.summary || c.profile.lead).trim()), text: "Objective" },
     { ok: edu.length > 0 && edu.every((e) => e.degree.trim() && e.period.trim()), text: "Education: degree name and dates" },
@@ -617,7 +637,44 @@ function atsChecks(c: PortfolioContent) {
       text: "Every job has dates and at least one bullet",
     },
     { ok: c.socials.some((s) => /linkedin\.com/i.test(s.href)), text: "LinkedIn URL (Socials)" },
+    {
+      ok: badDates.length === 0,
+      text: badDates.length
+        ? `Hyphenated/unclear dates in ${badDates.join(", ")}: write “Oct 2025 – Jan 2026”`
+        : "Dates as “MMM YYYY – MMM YYYY”",
+    },
+    {
+      ok: pages === null || pages <= 1,
+      text:
+        pages === null
+          ? "Fits on one page (checking…)"
+          : pages <= 1
+            ? "Fits on one page"
+            : `Runs to ${pages} pages: shorten project summaries or untick projects/skills below`,
+    },
   ];
+}
+
+/** Lays the PDF out in the browser (debounced) to count its pages without a server round trip. */
+function useResumePages(content: PortfolioContent) {
+  const [pages, setPages] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const { renderResume } = await import("@/lib/resume");
+        const result = await renderResume(content);
+        if (!cancelled) setPages(result.pages);
+      } catch {
+        if (!cancelled) setPages(null);
+      }
+    }, 800);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [content]);
+  return pages;
 }
 
 function ResumeSection({ content, update }: SectionProps) {
@@ -626,9 +683,21 @@ function ResumeSection({ content, update }: SectionProps) {
   const [busy, setBusy] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const checks = atsChecks(content);
+  const cleaned = useMemo(() => clean(content), [content]);
+  const draft = useMemo(() => JSON.stringify(cleaned), [cleaned]);
+  const pages = useResumePages(cleaned);
+  const checks = atsChecks(content, pages);
   const missing = checks.filter((c) => !c.ok).length;
-  const draft = useMemo(() => JSON.stringify(clean(content)), [content]);
+  const skills = orderedSkillGroups(content);
+  const setGroup = (g: SkillGroup, next: SkillGroup) =>
+    update("skillGroups", content.skillGroups.map((x) => (x === g ? next : x)));
+  const moveSkill = (i: number, dir: -1 | 1) => {
+    const next = [...skills];
+    [next[i], next[i + dir]] = [next[i + dir], next[i]];
+    set("skillOrder", next.map((g) => g.category));
+  };
+  const setProject = (i: number, next: Project) =>
+    update("projects", content.projects.map((p, x) => (x === i ? next : p)));
 
   const download = async () => {
     setBusy(true);
@@ -665,7 +734,7 @@ function ResumeSection({ content, update }: SectionProps) {
             {showPreview ? "Hide preview" : "Live preview"}
           </button>
           <span className={`font-mono text-[0.75rem] ${missing ? "text-amber" : "text-cyan"}`}>
-            {missing ? `${missing} ATS item${missing === 1 ? "" : "s"} to fill in` : "ATS checklist complete"}
+            {missing ? `${missing} ATS item${missing === 1 ? "" : "s"} to fix` : "ATS checklist complete"}
           </span>
         </div>
         {error && <p className="mt-2 font-mono text-[0.72rem] text-violet">{error}</p>}
@@ -701,6 +770,13 @@ function ResumeSection({ content, update }: SectionProps) {
           placeholder="Final-year Electronic Engineering student seeking a network engineering role, bringing MATLAB, Python and hands-on IT support experience."
           hint="1–2 lines: degree + skills matching the job ad. Falls back to Profile lead"
         />
+        <Field
+          label="Languages & additional info"
+          value={r.additionalInfo}
+          onChange={(v) => set("additionalInfo", v)}
+          placeholder="Languages: English, Bahasa Malaysia | Own transport & valid driving license"
+          hint="Optional, one line under Skills"
+        />
         <label className="mb-1 flex cursor-pointer items-center gap-2 font-mono text-[0.78rem] text-fg">
           <input
             type="checkbox"
@@ -720,6 +796,87 @@ function ResumeSection({ content, update }: SectionProps) {
           Include Relevant Coursework under Education
         </label>
       </Card>
+
+      <h3 className="mb-2 mt-6 font-mono text-[0.75rem] uppercase tracking-wide text-muted">Skills in PDF</h3>
+      <Card>
+        <p className="mb-3 text-sm text-muted">
+          Order and pick the categories most relevant to this job. Only affects the PDF, not the website.
+        </p>
+        {skills.length === 0 && <p className="font-mono text-[0.75rem] text-muted">No skill groups yet (Skills tab).</p>}
+        <ul className="flex flex-col gap-1">
+          {skills.map((g, i) => (
+            <li key={`${g.category}-${i}`} className="flex items-center gap-2">
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 font-mono text-[0.78rem] text-fg">
+                <input
+                  type="checkbox"
+                  checked={g.includeInPdf !== false}
+                  onChange={(e) => setGroup(g, { ...g, includeInPdf: e.target.checked ? undefined : false })}
+                  className="accent-[var(--cyan)]"
+                />
+                <span className={`truncate ${g.includeInPdf === false ? "text-muted line-through" : ""}`}>
+                  {g.category || "Untitled group"}
+                </span>
+                <span className="shrink-0 text-[0.7rem] text-muted">
+                  {g.items.filter((x) => x.trim()).length} skills
+                </span>
+              </label>
+              <MiniButton label="Move up" onClick={() => moveSkill(i, -1)} disabled={i === 0}>
+                <BsArrowUp />
+              </MiniButton>
+              <MiniButton label="Move down" onClick={() => moveSkill(i, 1)} disabled={i === skills.length - 1}>
+                <BsArrowDown />
+              </MiniButton>
+            </li>
+          ))}
+        </ul>
+      </Card>
+
+      {r.includeProjects && (
+        <>
+          <h3 className="mb-2 mt-6 font-mono text-[0.75rem] uppercase tracking-wide text-muted">Projects in PDF</h3>
+          <Card>
+            <p className="mb-3 text-sm text-muted">
+              Untick projects to leave out. A resume summary (1–2 short lines; one bullet per line) replaces the full
+              description in the PDF only.
+            </p>
+            {content.projects.length === 0 && (
+              <p className="font-mono text-[0.75rem] text-muted">No projects yet (Projects tab).</p>
+            )}
+            <div className="flex flex-col gap-3">
+              {content.projects.map((p, i) => {
+                const included = p.includeInPdf !== false;
+                return (
+                  <div key={i} className="rounded-[3px] border border-line p-3">
+                    <label className="mb-2 flex cursor-pointer items-center gap-2 font-mono text-[0.78rem] text-fg">
+                      <input
+                        type="checkbox"
+                        checked={included}
+                        onChange={(e) => setProject(i, { ...p, includeInPdf: e.target.checked ? undefined : false })}
+                        className="accent-[var(--cyan)]"
+                      />
+                      <span className={`truncate font-semibold ${included ? "" : "text-muted line-through"}`}>
+                        {p.title || "Untitled project"}
+                      </span>
+                      <span className="ml-auto shrink-0 text-[0.7rem] text-muted">Include in PDF</span>
+                    </label>
+                    {included && (
+                      <Field
+                        label="Resume summary"
+                        multiline
+                        rows={2}
+                        value={p.resumeSummary ?? ""}
+                        onChange={(v) => setProject(i, { ...p, resumeSummary: v || undefined })}
+                        placeholder={p.description.slice(0, 140) + (p.description.length > 140 ? "…" : "")}
+                        hint="Optional. Empty = full description"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </>
+      )}
 
       <h3 className="mb-2 mt-6 font-mono text-[0.75rem] uppercase tracking-wide text-muted">Education</h3>
       <ListEditor
@@ -743,6 +900,7 @@ function ResumeSection({ content, update }: SectionProps) {
                 value={e.period}
                 onChange={(period) => setE({ ...e, period })}
                 placeholder="Jun 2022 – Jun 2026"
+                hint={periodHint(e.period)}
               />
               <Field label="Location" value={e.location ?? ""} onChange={(location) => setE({ ...e, location })} />
             </Grid>
