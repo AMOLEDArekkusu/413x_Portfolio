@@ -1,0 +1,96 @@
+// Pure helpers shared by the PDF generator (src/lib/resume.ts) and the admin
+// Resume tab. Kept free of pdf-lib so the admin UI can import them cheaply.
+
+import type { PortfolioContent, Project, SkillGroup } from "@/content/types";
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_RE =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+// One date: "Oct 2025", "October-2025", "10/2025", "2025", or "Present".
+const DATE_RE = new RegExp(
+  `\\b${MONTH_RE}[\\s\\-/.,]*(\\d{4})\\b|\\b(\\d{1,2})[/.\\-](\\d{4})\\b|\\b(\\d{4})\\b|\\b(present|current|now|ongoing|today)\\b`,
+  "gi",
+);
+// What may sit between/around dates: spaces, dashes, "to", commas.
+const FILLER_RE = /[\s\-–—~,/.]+|\bto\b|\buntil\b/gi;
+
+type DatePart = { month?: number; year?: number; present?: boolean };
+
+function parseDates(raw: string): DatePart[] | null {
+  const parts: DatePart[] = [];
+  for (const m of raw.matchAll(DATE_RE)) {
+    if (m[1]) parts.push({ month: MONTHS.findIndex((x) => m[1].toLowerCase().startsWith(x.toLowerCase())), year: +m[2] });
+    else if (m[3]) {
+      const month = +m[3] - 1;
+      if (month < 0 || month > 11) return null;
+      parts.push({ month, year: +m[4] });
+    } else if (m[5]) parts.push({ year: +m[5] });
+    else parts.push({ present: true });
+  }
+  // Anything left besides separators (e.g. "Expected", "Sem 2") means we don't understand it.
+  const leftover = raw.replace(DATE_RE, "").replace(FILLER_RE, "");
+  if (leftover || parts.length === 0 || parts.length > 2) return null;
+  return parts;
+}
+
+const fmt = (d: DatePart) => (d.present ? "Present" : d.month !== undefined ? `${MONTHS[d.month]} ${d.year}` : String(d.year));
+
+/**
+ * Normalises a free-text period into ATS-friendly "MMM YYYY – MMM YYYY".
+ * "June-2026-June-2026" → "Jun 2026", "Oct-2025-Jan-2026" → "Oct 2025 – Jan 2026".
+ * Text it can't parse is returned unchanged (trimmed).
+ */
+export function formatPeriod(raw: string | undefined): string {
+  const s = (raw ?? "").trim();
+  if (!s) return "";
+  const parts = parseDates(s);
+  if (!parts) return s;
+  const [a, b] = parts.map(fmt);
+  return !b || a === b ? a : `${a} – ${b}`;
+}
+
+/** True when a period is written in a way an ATS may mis-read (e.g. "Oct-2025-Jan-2026"). */
+export function isMalformedPeriod(raw: string | undefined): boolean {
+  const s = (raw ?? "").trim();
+  if (!s) return false;
+  return /[A-Za-z]{3,}\.?-\d{4}|\d{4}-[A-Za-z]{3,}/.test(s) || parseDates(s) === null;
+}
+
+/** Removes a leading "•", "-", "*", "–" or "·" bullet marker that was typed into the text. */
+export const stripBullet = (s: string) => s.replace(/^\s*(?:[•\-*–—·▪●◦]\s*)+/, "").trim();
+
+/** Splits text into bullet lines: one per line, or per inline "•" when typed on one line. */
+export function toBullets(text: string): string[] {
+  return text
+    .split(/\r?\n|\s+•\s+/)
+    .map(stripBullet)
+    .filter(Boolean);
+}
+
+/** Skill groups in resume order (resume.skillOrder by category), unknown categories last. */
+export function orderedSkillGroups(content: PortfolioContent): SkillGroup[] {
+  const order = content.resume.skillOrder.map((c) => c.trim().toLowerCase());
+  const rank = (g: SkillGroup) => {
+    const i = order.indexOf(g.category.trim().toLowerCase());
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  return content.skillGroups
+    .map((g, i) => ({ g, i }))
+    .sort((a, b) => rank(a.g) - rank(b.g) || a.i - b.i)
+    .map(({ g }) => g);
+}
+
+/** Skill groups the PDF renders, in order. */
+export const pdfSkillGroups = (content: PortfolioContent) =>
+  orderedSkillGroups(content).filter((g) => g.includeInPdf !== false && g.items.some((i) => i.trim()));
+
+/** Projects the PDF renders. */
+export const pdfProjects = (content: PortfolioContent): Project[] =>
+  content.resume.includeProjects ? content.projects.filter((p) => p.title.trim() && p.includeInPdf !== false) : [];
+
+/** Bullets for a project: its resume summary when set, else the full description. */
+export const projectBullets = (p: Project) => toBullets(p.resumeSummary?.trim() || p.description);
+
+/** True when a location is too vague for recruiters' location filters (e.g. just "Malaysia"). */
+export const isGenericLocation = (loc: string) =>
+  loc.split(",").map((s) => s.trim()).filter(Boolean).length < 2;

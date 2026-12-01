@@ -1,43 +1,58 @@
 // Builds an ATS-friendly, fresh-graduate resume PDF from the portfolio content.
 //
-// Layout (top to bottom): centred name + target role, contact line between two
-// rules, then Objective, Education, Internship/Experience, Skills,
-// Certifications, Projects — each a bold heading over a thin rule.
+// Layout (top to bottom): centred name + target role, contact lines between two
+// rules, then Objective, Education, Experience, Skills (+ additional info),
+// Certifications, Projects — each a bold heading over a thin rule. Sized to fit
+// a typical graduate resume on one A4 page.
 //
 // ATS rules this follows on purpose:
 //  - Real, selectable text in reading order (no images, no text-as-graphics).
 //  - Single column, no tables, text boxes, icons or headers/footers — contact
 //    details live in the body, where parsers look for them.
 //  - Standard font (Helvetica) and standard section headings.
-//  - Plain "•" bullets, URLs written out in full text, document metadata set.
+//  - Every bullet is "• text" in one text run, so parsers see the marker.
+//  - Dates as "MMM YYYY – MMM YYYY"; URLs written out in full; metadata set.
+//  - An entry (job, degree, project…) is never split across pages.
 
 import {
   PDFDocument,
   PDFString,
   StandardFonts,
+  beginText,
+  endText,
+  popGraphicsState,
+  pushGraphicsState,
   rgb,
   setCharacterSpacing,
+  setFillingColor,
+  setFontAndSize,
+  setTextMatrix,
+  showText,
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
 import type { PortfolioContent } from "@/content/types";
+import { formatPeriod, pdfProjects, pdfSkillGroups, projectBullets, stripBullet } from "@/lib/resumeFormat";
 
-// A4, ~0.75in side margins like the template.
+// A4 with ~0.65in side margins.
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
-const MARGIN_X = 54;
-const MARGIN_Y = 48;
+const MARGIN_X = 46;
+const MARGIN_Y = 38;
 const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
-const SIZE = { name: 26, title: 11.5, contact: 10, heading: 12, body: 10.5 };
-const LEADING = 1.35;
-const INK = rgb(0.1, 0.13, 0.2); // dark navy, as in the template
+const SIZE = { name: 20, title: 10.5, contact: 9.5, heading: 11, body: 10 };
+const LEADING = 1.24;
+const SECTION_GAP = 9; // space above a section heading
+const ENTRY_GAP = 4; // space between entries within a section
+const INK = rgb(0.1, 0.13, 0.2); // dark navy
 const RULE = rgb(0.35, 0.38, 0.45);
-const SEP = "  |  ";
+const SEP = " | ";
+const BULLET = "•  ";
 
-/** Characters Helvetica (WinAnsi) can't encode, mapped to safe equivalents. */
+/** Characters Helvetica (WinAnsi) can't encode, or that parsers split on, mapped to safe equivalents. */
 const REPLACE: Record<string, string> = {
-  "→": "->", "←": "<-", "↔": "<->", "−": "-", "‐": "-", "‑": "-",
+  "→": "->", "←": "<-", "↔": "<->", "−": "-", "‐": "-", "‑": "-", "—": " - ",
   " ": " ", " ": " ", " ": " ", "​": "", "≤": "<=", "≥": ">=",
   "≈": "~", "τ": "tau", "λ": "lambda", "μ": "mu", "π": "pi", "✓": "",
 };
@@ -47,10 +62,14 @@ export function resumeFileName(content: PortfolioContent) {
   return `${name || "Resume"}_Resume.pdf`;
 }
 
-const joinParts = (...parts: (string | undefined)[]) =>
-  parts.map((p) => (p ?? "").trim()).filter(Boolean).join(" | ");
+type Seg = { text: string; bold?: boolean };
 
 export async function buildResumePdf(content: PortfolioContent): Promise<Uint8Array> {
+  return (await renderResume(content)).bytes;
+}
+
+/** Builds the PDF and reports its page count (the admin checklist warns when it exceeds 1). */
+export async function renderResume(content: PortfolioContent): Promise<{ bytes: Uint8Array; pages: number }> {
   const { profile, resume } = content;
   const doc = await PDFDocument.create();
   const regular = await doc.embedFont(StandardFonts.Helvetica);
@@ -72,105 +91,155 @@ export async function buildResumePdf(content: PortfolioContent): Promise<Uint8Ar
 
   let page: PDFPage = doc.addPage([PAGE_W, PAGE_H]);
   let y = PAGE_H - MARGIN_Y;
+  // While measuring, layout runs normally but nothing is drawn and no pages are added.
+  let measuring = false;
+
   const ensure = (h: number) => {
-    if (y - h < MARGIN_Y) {
-      page = doc.addPage([PAGE_W, PAGE_H]);
-      y = PAGE_H - MARGIN_Y;
-    }
+    if (measuring || y - h >= MARGIN_Y) return;
+    page = doc.addPage([PAGE_W, PAGE_H]);
+    y = PAGE_H - MARGIN_Y;
   };
 
-  const wrap = (text: string, font: PDFFont, size: number, width: number): string[] => {
-    const lines: string[] = [];
-    let line = "";
-    for (const word of text.split(/\s+/).filter(Boolean)) {
-      const next = line ? `${line} ${word}` : word;
-      if (font.widthOfTextAtSize(next, size) <= width) { line = next; continue; }
-      if (line) lines.push(line);
-      // Break words longer than a full line (e.g. long URLs).
-      let w = word;
-      while (font.widthOfTextAtSize(w, size) > width) {
-        let i = w.length - 1;
-        while (i > 1 && font.widthOfTextAtSize(w.slice(0, i), size) > width) i--;
-        lines.push(w.slice(0, i));
-        w = w.slice(i);
-      }
-      line = w;
+  /** Lays `draw` out once to measure it, then moves to a new page first if it wouldn't fit. */
+  const keepTogether = (draw: () => void) => {
+    const y0 = y;
+    measuring = true;
+    draw();
+    measuring = false;
+    const h = y0 - y;
+    y = y0;
+    if (h <= PAGE_H - MARGIN_Y * 2) ensure(h);
+    draw();
+  };
+
+  const text = (s: string, x: number, size: number, font: PDFFont) => runs([{ s, font }], x, size);
+
+  /**
+   * Draws consecutive runs (e.g. bold then regular) in ONE text object, so the
+   * viewer places each run after the previous one using its own glyph widths.
+   * Positioning runs separately breaks when a viewer substitutes a slightly
+   * wider font for Helvetica-Bold (the space before "|" disappears).
+   */
+  const runs = (parts: { s: string; font: PDFFont }[], x: number, size: number) => {
+    if (measuring || !parts.some((p) => p.s)) return;
+    const ops = [pushGraphicsState(), beginText(), setFillingColor(INK), setTextMatrix(1, 0, 0, 1, x, y - size)];
+    for (const { s, font } of parts) {
+      if (!s) continue;
+      ops.push(setFontAndSize(page.node.newFontDictionary(font.name, font.ref), size), showText(font.encodeText(s)));
     }
-    if (line) lines.push(line);
-    return lines;
+    ops.push(endText(), popGraphicsState());
+    page.pushOperators(...ops);
   };
 
   const rule = (gapBelow: number) => {
-    page.drawLine({
-      start: { x: MARGIN_X, y },
-      end: { x: PAGE_W - MARGIN_X, y },
-      thickness: 0.8,
-      color: RULE,
-    });
+    if (!measuring) {
+      page.drawLine({ start: { x: MARGIN_X, y }, end: { x: PAGE_W - MARGIN_X, y }, thickness: 0.7, color: RULE });
+    }
     y -= gapBelow;
   };
 
-  /** Left-aligned wrapped text; `indent` applies to every line. */
-  const paragraph = (raw: string, opts: { font?: PDFFont; size?: number; indent?: number } = {}) => {
-    const text = clean(raw);
-    if (!text) return;
-    const { font = regular, size = SIZE.body, indent = 0 } = opts;
-    const lh = size * LEADING;
-    for (const line of wrap(text, font, size, CONTENT_W - indent)) {
-      ensure(lh);
-      page.drawText(line, { x: MARGIN_X + indent, y: y - size, size, font, color: INK });
-      y -= lh;
+  /**
+   * Wraps mixed regular/bold segments into lines and draws them. The first line
+   * starts at `indent`, later lines at `hang`. Words of the same font on a line
+   * are drawn as one text run so parsers read them in order.
+   */
+  const flow = (segs: Seg[], opts: { size?: number; indent?: number; hang?: number } = {}) => {
+    const { size = SIZE.body, indent = 0, hang = indent } = opts;
+    const words = segs.flatMap((s) => {
+      const font = s.bold ? bold : regular;
+      return clean(s.text).split(" ").filter(Boolean).map((w) => ({ w, font }));
+    });
+    if (!words.length) return;
+    const space = (f: PDFFont) => f.widthOfTextAtSize(" ", size);
+
+    type Word = (typeof words)[number];
+    const lines: Word[][] = [[]];
+    let lineW = 0;
+    for (const word of words) {
+      const max = CONTENT_W - (lines.length === 1 ? indent : hang);
+      let w = word.font.widthOfTextAtSize(word.w, size);
+      const cur = lines[lines.length - 1];
+      if (cur.length && lineW + space(word.font) + w > max) {
+        lines.push([]);
+        lineW = 0;
+      }
+      // Break a single word longer than a full line (e.g. a long URL).
+      let rest = word.w;
+      while (w > CONTENT_W - hang && rest.length > 2) {
+        let i = rest.length - 1;
+        while (i > 1 && word.font.widthOfTextAtSize(rest.slice(0, i), size) > CONTENT_W - hang) i--;
+        lines[lines.length - 1].push({ w: rest.slice(0, i), font: word.font });
+        lines.push([]);
+        lineW = 0;
+        rest = rest.slice(i);
+        w = word.font.widthOfTextAtSize(rest, size);
+      }
+      const line = lines[lines.length - 1];
+      lineW += (line.length ? space(word.font) : 0) + w;
+      line.push({ w: rest, font: word.font });
     }
-  };
 
-  /** "Label: value" with a bold label; continuation lines start at the margin. */
-  const labelled = (labelRaw: string, valueRaw: string) => {
-    const label = clean(labelRaw);
-    const value = clean(valueRaw);
-    if (!label) return paragraph(value);
-    const size = SIZE.body;
     const lh = size * LEADING;
-    const prefix = `${label}: `;
-    const prefixW = bold.widthOfTextAtSize(prefix, size);
-    const first = wrap(value, regular, size, CONTENT_W - prefixW);
-    const head = first[0] ?? "";
-    const rest = value.slice(head.length).trim();
-    ensure(lh);
-    page.drawText(prefix, { x: MARGIN_X, y: y - size, size, font: bold, color: INK });
-    page.drawText(head, { x: MARGIN_X + prefixW, y: y - size, size, font: regular, color: INK });
-    y -= lh;
-    if (rest) paragraph(rest);
-  };
-
-  const bullet = (raw: string) => {
-    const text = clean(raw);
-    if (!text) return;
-    const size = SIZE.body;
-    const lh = size * LEADING;
-    const indent = 11;
-    wrap(text, regular, size, CONTENT_W - indent).forEach((line, i) => {
+    lines.filter((l) => l.length).forEach((line, li) => {
       ensure(lh);
-      if (i === 0) page.drawText("•", { x: MARGIN_X + 1, y: y - size, size, font: regular, color: INK });
-      page.drawText(line, { x: MARGIN_X + indent, y: y - size, size, font: regular, color: INK });
+      // Group consecutive same-font words into runs; the space opens the next
+      // run (some parsers drop a trailing space after bold text).
+      const parts: { s: string; font: PDFFont }[] = [];
+      for (const word of line) {
+        const last = parts[parts.length - 1];
+        if (last?.font === word.font) last.s += ` ${word.w}`;
+        else parts.push({ s: last ? ` ${word.w}` : word.w, font: word.font });
+      }
+      runs(parts, MARGIN_X + (li === 0 ? indent : hang), size);
       y -= lh;
     });
   };
 
-  const section = (title: string) => {
-    // Keep the heading with at least a few lines of its content.
-    ensure(14 + SIZE.heading * LEADING + 8 + SIZE.body * LEADING * 3);
-    y -= 14;
-    page.drawText(title.toUpperCase(), { x: MARGIN_X, y: y - SIZE.heading, size: SIZE.heading, font: bold, color: INK });
-    y -= SIZE.heading + 6;
-    rule(8);
+  const paragraph = (raw: string) => flow([{ text: raw }]);
+
+  /** "• text" in one run; wrapped lines hang under the text, not the marker. */
+  const bullet = (raw: string) => {
+    const body = stripBullet(raw);
+    if (!clean(body)) return;
+    flow([{ text: `${BULLET}${body}` }], { hang: regular.widthOfTextAtSize(BULLET, SIZE.body) });
+  };
+
+  /** "Label: value" with a bold label. */
+  const labelled = (label: string, value: string) =>
+    flow(clean(label) ? [{ text: `${label}:`, bold: true }, { text: value }] : [{ text: value }]);
+
+  /** Entry header: bold name followed by " | detail | detail". */
+  const entryHeader = (name: string, ...details: (string | undefined)[]) => {
+    const rest = details.map((d) => clean(d ?? "")).filter(Boolean);
+    flow([{ text: name, bold: true }, ...(rest.length ? [{ text: `${SEP}${rest.join(SEP)}` }] : [])]);
+  };
+
+  const heading = (title: string) => {
+    y -= SECTION_GAP;
+    ensure(SIZE.heading + 3);
+    text(title.toUpperCase(), MARGIN_X, SIZE.heading, bold);
+    y -= SIZE.heading + 3;
+    rule(4);
+  };
+
+  /** A section: its heading always stays on the same page as the first entry. */
+  const section = (title: string, entries: (() => void)[], gap = ENTRY_GAP) => {
+    if (!entries.length) return;
+    entries.forEach((entry, i) => {
+      if (i === 0) keepTogether(() => { heading(title); entry(); });
+      else {
+        y -= gap;
+        keepTogether(entry);
+      }
+    });
   };
 
   /** Centred single line; `tracking` adds letter spacing without splitting the text run. */
-  const centered = (text: string, font: PDFFont, size: number, tracking = 0) => {
-    if (!text) return;
-    const w = font.widthOfTextAtSize(text, size) + tracking * Math.max(text.length - 1, 0);
+  const centered = (s: string, font: PDFFont, size: number, tracking = 0) => {
+    if (!s) return;
+    const w = font.widthOfTextAtSize(s, size) + tracking * Math.max(s.length - 1, 0);
     if (tracking) page.pushOperators(setCharacterSpacing(tracking));
-    page.drawText(text, { x: (PAGE_W - w) / 2, y: y - size, size, font, color: INK });
+    page.drawText(s, { x: (PAGE_W - w) / 2, y: y - size, size, font, color: INK });
     if (tracking) page.pushOperators(setCharacterSpacing(0));
   };
 
@@ -188,129 +257,137 @@ export async function buildResumePdf(content: PortfolioContent): Promise<Uint8Ar
   // ---- Header: name, target role ----
   const name = clean(profile.name) || clean(profile.alias);
   centered(name.toUpperCase(), bold, SIZE.name);
-  y -= SIZE.name + 10;
+  y -= SIZE.name + 6;
   const title = clean(resume.title || profile.role);
-  centered(title.toUpperCase(), regular, SIZE.title, 1.6);
-  y -= SIZE.title + 16;
+  centered(title.toUpperCase(), regular, SIZE.title, 1.2);
+  y -= SIZE.title + 9;
 
-  // ---- Contact line between two rules (in the body, never a PDF header) ----
+  // ---- Contact lines between two rules (in the body, never a PDF header) ----
   const urlText = (href: string) => href.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
   const isProfileLink = (s: PortfolioContent["socials"][number]) =>
     /^https?:\/\//i.test(s.href) &&
     /linkedin|github|gitlab|behance|dribbble|portfolio|website|\[web\]|\[gh\]|\[in\]/i.test(`${s.name} ${s.icon} ${s.href}`);
-  // LinkedIn before GitHub/portfolio, as in the template.
+  // LinkedIn before GitHub/portfolio.
   const profileLinks = content.socials
     .filter(isProfileLink)
     .sort((a, b) => Number(!/linkedin/i.test(a.href)) - Number(!/linkedin/i.test(b.href)))
     .map((s) => ({ text: clean(urlText(s.href)), href: s.href }));
 
-  const contact: { text: string; href?: string }[] = [
+  type Item = { text: string; href?: string };
+  const personal: Item[] = [
     { text: clean(resume.phone) },
     { text: clean(resume.location) },
     { text: clean(profile.email), href: `mailto:${profile.email.trim()}` },
-    ...profileLinks,
   ].filter((c) => c.text);
+  const links = profileLinks.filter((c) => c.text);
 
-  rule(8);
+  rule(5);
   {
     const size = SIZE.contact;
-    const lh = size * LEADING;
     const sepW = regular.widthOfTextAtSize(SEP, size);
-    // Greedily pack items into centred lines.
-    const lines: (typeof contact)[] = [[]];
-    let lineW = 0;
-    for (const item of contact) {
-      const w = regular.widthOfTextAtSize(item.text, size);
-      const cur = lines[lines.length - 1];
-      if (cur.length && lineW + sepW + w > CONTENT_W) {
-        lines.push([item]);
-        lineW = w;
-      } else {
-        lineW += (cur.length ? sepW : 0) + w;
-        cur.push(item);
+    const width = (items: Item[]) =>
+      items.reduce((a, i) => a + regular.widthOfTextAtSize(i.text, size), 0) + sepW * Math.max(items.length - 1, 0);
+    // One line when everything fits; else personal details / profile links on two lines.
+    let lines: Item[][] =
+      width([...personal, ...links]) <= CONTENT_W ? [[...personal, ...links]] : [personal, links];
+    // Fall back to greedy packing if a line is still too wide (very long URLs).
+    if (lines.some((l) => width(l) > CONTENT_W)) {
+      lines = [[]];
+      for (const item of [...personal, ...links]) {
+        const cur = lines[lines.length - 1];
+        if (cur.length && width([...cur, item]) > CONTENT_W) lines.push([item]);
+        else cur.push(item);
       }
     }
     for (const items of lines.filter((l) => l.length)) {
-      const widths = items.map((i) => regular.widthOfTextAtSize(i.text, size));
-      const total = widths.reduce((a, b) => a + b, 0) + sepW * (items.length - 1);
-      let x = (PAGE_W - total) / 2;
+      let x = (PAGE_W - width(items)) / 2;
+      runs([{ s: items.map((i) => i.text).join(SEP), font: regular }], x, size);
       items.forEach((item, i) => {
-        if (i) {
-          page.drawText(SEP, { x, y: y - size, size, font: regular, color: INK });
-          x += sepW;
-        }
-        page.drawText(item.text, { x, y: y - size, size, font: regular, color: INK });
-        if (item.href) link(x, y - size, widths[i], size, item.href);
-        x += widths[i];
+        if (i) x += sepW;
+        const w = regular.widthOfTextAtSize(item.text, size);
+        if (item.href) link(x, y - size, w, size, item.href);
+        x += w;
       });
-      y -= lh;
+      y -= size * LEADING;
     }
   }
-  y -= 4;
+  y -= 2;
   rule(0);
 
   // ---- Objective ----
   const objective = resume.summary.trim() || profile.lead;
-  if (clean(objective)) {
-    section("Objective");
-    paragraph(objective);
-  }
+  if (clean(objective)) section("Objective", [() => paragraph(objective)]);
 
   // ---- Education ----
   const education = resume.education.filter((e) => e.degree.trim() || e.institution.trim());
   const courses = resume.includeCoursework ? content.coursework.map((c) => c.title.trim()).filter(Boolean) : [];
-  if (education.length || courses.length) {
-    section("Education");
-    education.forEach((e, i) => {
-      if (i) y -= 4;
+  section("Education", [
+    ...education.map((e) => () => {
       // Degree | University, Location | Period
-      paragraph(joinParts(e.degree, [e.institution, e.location].filter((s) => s?.trim()).join(", "), e.period));
+      const school = [e.institution, e.location].map((s) => s?.trim()).filter(Boolean).join(", ");
+      if (e.degree.trim()) entryHeader(e.degree, school, formatPeriod(e.period));
+      else entryHeader(school, formatPeriod(e.period));
       e.details.forEach(bullet);
-    });
-    if (courses.length) labelled("Relevant Coursework", courses.join(", "));
-  }
+    }),
+    ...(courses.length ? [() => labelled("Relevant Coursework", courses.join(", "))] : []),
+  ], 2);
 
-  // ---- Internship / Experience ----
+  // ---- Experience ----
   const jobs = content.workExperience.filter((w) => w.role.trim() || w.company.trim());
-  if (jobs.length) {
-    section(jobs.every((w) => /intern/i.test(w.role)) ? "Internship" : "Experience");
-    jobs.forEach((w, i) => {
-      if (i) y -= 5;
-      // Company | Role | City, Country | Period
-      paragraph(joinParts(w.company, w.role, w.location, w.period));
+  section(
+    jobs.length && jobs.every((w) => /intern/i.test(w.role)) ? "Internship" : "Experience",
+    jobs.map((w) => () => {
+      // Role | Company | City, State | Period
+      entryHeader(w.role.trim() || w.company, w.role.trim() ? w.company : "", w.location, formatPeriod(w.period));
       w.bullets.forEach(bullet);
-    });
-  }
+    }),
+  );
 
-  // ---- Skills ----
-  const skillGroups = content.skillGroups.filter((g) => g.items.some((i) => i.trim()));
-  if (skillGroups.length) {
-    section("Skills");
-    for (const g of skillGroups) labelled(g.category, g.items.map((i) => i.trim()).filter(Boolean).join(", "));
-  }
+  // ---- Skills (+ languages / additional info) ----
+  const skillGroups = pdfSkillGroups(content);
+  const extra = clean(resume.additionalInfo ?? "");
+  section("Skills", [
+    ...skillGroups.map((g) => () => labelled(g.category, g.items.map((i) => i.trim()).filter(Boolean).join(", "))),
+    ...(extra
+      ? [() => {
+          // "Languages: English | Own transport" → bold "Languages:" labels, parts joined by " | ".
+          const segs: Seg[] = [];
+          extra.split("|").map((p) => p.trim()).filter(Boolean).forEach((part, i) => {
+            if (i) segs.push({ text: SEP.trim() });
+            const m = /^([^:]{1,40}):\s*(.*)$/.exec(part);
+            if (m) segs.push({ text: `${m[1]}:`, bold: true }, { text: m[2] });
+            else segs.push({ text: part });
+          });
+          flow(segs);
+        }]
+      : []),
+  ], 0);
 
   // ---- Certifications ----
   const certs = content.skillGroups
     .map((g) => g.certificate)
     .filter((c): c is NonNullable<typeof c> => Boolean(c && c.title.trim()));
-  if (certs.length) {
-    section("Certifications");
-    certs.forEach((c) => paragraph(joinParts(c.title, c.issuer)));
-  }
+  section(
+    "Certifications",
+    certs.map((c) => () => {
+      // Title | Issuer — the issuer is dropped when the title already names it.
+      const issuer = c.issuer.trim();
+      const dup = issuer && c.title.toLowerCase().includes(issuer.toLowerCase());
+      entryHeader(c.title, dup ? "" : issuer);
+    }),
+    0,
+  );
 
   // ---- Projects ----
-  const projects = resume.includeProjects ? content.projects.filter((p) => p.title.trim()) : [];
-  if (projects.length) {
-    section("Projects");
-    projects.forEach((p, i) => {
-      if (i) y -= 5;
-      // Project Name | Tools
+  section(
+    "Projects",
+    pdfProjects(content).map((p) => () => {
+      // Project Name (In Progress) | Tools
       const tools = p.pills.map((x) => x.trim()).filter(Boolean).join(", ");
-      const name = p.status === "In progress" ? `${p.title.trim()} (In Progress)` : p.title;
-      paragraph(joinParts(name, tools));
-      if (p.description.trim()) bullet(p.description);
-    });
-  }
+      entryHeader(p.status === "In progress" ? `${p.title.trim()} (In Progress)` : p.title, tools);
+      projectBullets(p).forEach(bullet);
+    }),
+  );
 
   // ---- Metadata (some ATS read title/author/keywords) ----
   doc.setTitle(`${name} - Resume`);
@@ -321,5 +398,5 @@ export async function buildResumePdf(content: PortfolioContent): Promise<Uint8Ar
   doc.setProducer("413x Portfolio");
   doc.setLanguage("en");
 
-  return doc.save();
+  return { bytes: await doc.save(), pages: doc.getPageCount() };
 }
