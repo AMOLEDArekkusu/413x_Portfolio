@@ -133,7 +133,7 @@ export function AdminEditor({
         setContent(cleaned);
         setSavedJson(JSON.stringify(cleaned));
         setLastSavedAt(res.savedAt);
-        setStatus({ kind: "ok", text: "Saved · live now" });
+        setStatus(null);
       } else {
         setStatus({ kind: "error", text: res.error });
       }
@@ -200,15 +200,21 @@ export function AdminEditor({
               {status.text}
             </span>
           )}
-          {dirty && !saving && <span className="font-mono text-[0.75rem] text-amber">● unsaved</span>}
-          {lastSavedAt && (
-            <span className="font-mono text-[0.75rem] text-muted">
-              Last saved{" "}
-              {/* Formatted in the viewer's locale/timezone, which differs from the server's. */}
-              <time dateTime={lastSavedAt} suppressHydrationWarning>
-                {formatSavedAt(lastSavedAt)}
-              </time>
-            </span>
+          {dirty ? (
+            !saving && <span className="font-mono text-[0.75rem] text-amber">● Unsaved changes</span>
+          ) : (
+            lastSavedAt && (
+              // Cyan right after a save in this session; muted when it's from an earlier visit.
+              <span
+                className={`font-mono text-[0.75rem] ${lastSavedAt !== initialSavedAt ? "text-cyan" : "text-muted"}`}
+              >
+                ✓ Saved ·{" "}
+                {/* Formatted in the viewer's locale/timezone, which differs from the server's. */}
+                <time dateTime={lastSavedAt} suppressHydrationWarning>
+                  {formatSavedAt(lastSavedAt)}
+                </time>
+              </span>
+            )
           )}
 
           <HistoryMenu
@@ -977,7 +983,7 @@ function SkillGroupEditor({ group: g, set }: { group: SkillGroup; set: (g: Skill
 }
 
 function formatSavedAt(iso: string) {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 // ---------------------------------------------------------------------------
