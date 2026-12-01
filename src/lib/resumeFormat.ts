@@ -19,8 +19,7 @@ type DatePart = { month?: number; year?: number; present?: boolean };
 function parseDates(raw: string): DatePart[] | null {
   const parts: DatePart[] = [];
   for (const m of raw.matchAll(DATE_RE)) {
-    if (m[1]) parts.push({ month: MONTHS.findIndex((x) => m[1].toLowerCase().startsWith(x.toLowerCase())), year: +m[2] });
-    else if (m[3]) {
+    if (m[1]) parts.push({ month: MONTHS.findIndex((x) => m[1].toLowerCase().startsWith(x.toLowerCase())), year: +m[2] });    else if (m[3]) {
       const month = +m[3] - 1;
       if (month < 0 || month > 11) return null;
       parts.push({ month, year: +m[4] });
@@ -35,6 +34,35 @@ function parseDates(raw: string): DatePart[] | null {
 
 const fmt = (d: DatePart) => (d.present ? "Present" : d.month !== undefined ? `${MONTHS[d.month]} ${d.year}` : String(d.year));
 
+export { MONTHS };
+
+/** A month (0–11, optional) and year. */
+export type MonthYear = { month?: number; year: number };
+/** Structured period as edited by the admin date picker. */
+export type PeriodValue = { start?: MonthYear; end?: MonthYear | "present" };
+
+/** Parses a period into start/end; `null` when the text isn't a recognisable date range. */
+export function parsePeriod(raw: string | undefined): PeriodValue | null {
+  const s = (raw ?? "").trim();
+  if (!s) return {};
+  const parts = parseDates(s);
+  if (!parts) return null;
+  const toYM = (d: DatePart): MonthYear | "present" | undefined =>
+    d.present ? "present" : d.year !== undefined ? { month: d.month, year: d.year } : undefined;
+  const [a, b] = parts.map(toYM);
+  if (a === "present") return null; // "Present – …" makes no sense as a start.
+  return { start: a, end: b };
+}
+
+/** Builds the canonical "MMM YYYY – MMM YYYY" text; equal start and end collapse to one date. */
+export function buildPeriod(v: PeriodValue): string {
+  const one = (d: MonthYear | "present") => fmt(d === "present" ? { present: true } : d);
+  if (!v.start) return v.end && v.end !== "present" ? one(v.end) : "";
+  const a = one(v.start);
+  const b = v.end ? one(v.end) : "";
+  return !b || a === b ? a : `${a} – ${b}`;
+}
+
 /**
  * Normalises a free-text period into ATS-friendly "MMM YYYY – MMM YYYY".
  * "June-2026-June-2026" → "Jun 2026", "Oct-2025-Jan-2026" → "Oct 2025 – Jan 2026".
@@ -42,11 +70,8 @@ const fmt = (d: DatePart) => (d.present ? "Present" : d.month !== undefined ? `$
  */
 export function formatPeriod(raw: string | undefined): string {
   const s = (raw ?? "").trim();
-  if (!s) return "";
-  const parts = parseDates(s);
-  if (!parts) return s;
-  const [a, b] = parts.map(fmt);
-  return !b || a === b ? a : `${a} – ${b}`;
+  const v = parsePeriod(s);
+  return v ? buildPeriod(v) : s;
 }
 
 /** True when a period is written in a way an ATS may mis-read (e.g. "Oct-2025-Jan-2026"). */

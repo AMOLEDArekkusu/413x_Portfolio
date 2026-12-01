@@ -27,7 +27,15 @@ import {
   type SkillGroup,
 } from "@/content/types";
 import { FILE_MAX_BYTES, IMAGE_TYPES, PDF_TYPE, PPTX_TYPE, fileKind, formatBytes } from "@/lib/files";
-import { formatPeriod, isGenericLocation, isMalformedPeriod, orderedSkillGroups } from "@/lib/resumeFormat";
+import {
+  MONTHS,
+  buildPeriod,
+  isGenericLocation,
+  isMalformedPeriod,
+  orderedSkillGroups,
+  parsePeriod,
+  type PeriodValue,
+} from "@/lib/resumeFormat";
 import { loadHistory, logout, save } from "./actions";
 
 /** Whether Vercel Blob is connected; without it only small images can be uploaded (stored in Redis). */
@@ -388,18 +396,12 @@ export function AdminEditor({
                       <Field label="Role" value={w.role} onChange={(role) => set({ ...w, role })} />
                       <Field label="Company" value={w.company} onChange={(company) => set({ ...w, company })} />
                       <Field
-                        label="Period"
-                        value={w.period}
-                        onChange={(period) => set({ ...w, period })}
-                        placeholder="Oct 2025 – Jan 2026"
-                        hint={periodHint(w.period)}
-                      />
-                      <Field
                         label="Location"
                         value={w.location ?? ""}
                         onChange={(location) => set({ ...w, location })}
                       />
                     </Grid>
+                    <PeriodPicker value={w.period} onChange={(period) => set({ ...w, period })} />
                     <LinesField
                       label="Bullet points (one per line)"
                       value={w.bullets}
@@ -600,13 +602,6 @@ function ResumePreview({ draft }: { draft: string }) {
       </p>
     </div>
   );
-}
-
-/** Shows how the PDF will print a period that isn't written as "MMM YYYY – MMM YYYY". */
-function periodHint(period: string) {
-  if (!isMalformedPeriod(period)) return undefined;
-  const out = formatPeriod(period);
-  return out !== period.trim() ? `PDF: ${out}` : "Use “MMM YYYY – MMM YYYY”";
 }
 
 /** Things that commonly get a resume rejected or mis-parsed by an ATS. `pages` is null while counting. */
@@ -895,15 +890,13 @@ function ResumeSection({ content, update }: SectionProps) {
                 placeholder="Bachelor of Engineering (Honours) …"
               />
               <Field label="Institution" value={e.institution} onChange={(institution) => setE({ ...e, institution })} />
-              <Field
-                label="Period"
-                value={e.period}
-                onChange={(period) => setE({ ...e, period })}
-                placeholder="Jun 2022 – Jun 2026"
-                hint={periodHint(e.period)}
-              />
               <Field label="Location" value={e.location ?? ""} onChange={(location) => setE({ ...e, location })} />
             </Grid>
+            <PeriodPicker
+              value={e.period}
+              onChange={(period) => setE({ ...e, period })}
+              presentLabel="Present (still studying)"
+            />
             <LinesField
               label="Details (one per line) — CGPA if 3.5+, honours, awards"
               value={e.details}
@@ -1120,6 +1113,147 @@ function LinesField({
       value={value.join("\n")}
       onChange={(text) => onChange(text.split("\n"))}
     />
+  );
+}
+
+/** Month + year dropdowns for one end of a period. Month "" = year only. */
+type MonthYearDraft = { month: string; year: string };
+type PeriodDraft = { start: MonthYearDraft; end: MonthYearDraft; present: boolean };
+
+const emptyMY: MonthYearDraft = { month: "", year: "" };
+
+function toDraft(value: string): PeriodDraft {
+  const v = parsePeriod(value) ?? {};
+  const my = (d?: PeriodValue["end"]): MonthYearDraft =>
+    d && d !== "present" ? { month: d.month === undefined ? "" : String(d.month), year: String(d.year) } : emptyMY;
+  return { start: my(v.start), end: my(v.end), present: v.end === "present" };
+}
+
+function fromDraft(d: PeriodDraft): string {
+  // A side without a year isn't a date yet; a month alone is kept in the draft only.
+  const ym = (x: MonthYearDraft) => (x.year ? { year: +x.year, month: x.month === "" ? undefined : +x.month } : undefined);
+  return buildPeriod({ start: ym(d.start), end: d.present ? "present" : ym(d.end) });
+}
+
+/**
+ * Period editor for experience and education: start and end as month + year
+ * dropdowns (no day), plus "Present". Stores the canonical text, e.g.
+ * "Oct 2025 – Jan 2026", so the website and PDF read it unchanged.
+ */
+function PeriodPicker({
+  value,
+  onChange,
+  presentLabel = "Present (still working here)",
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  presentLabel?: string;
+}) {
+  const [draft, setDraft] = useState(() => toDraft(value));
+  const [synced, setSynced] = useState(value);
+  // Resync when the value changes from outside (history restore, import), not from our own edits.
+  if (value !== synced) {
+    setSynced(value);
+    if (value !== fromDraft(draft)) setDraft(toDraft(value));
+  }
+
+  const unparsed = value.trim() !== "" && parsePeriod(value) === null;
+  const now = new Date().getFullYear();
+  const years = new Set<number>();
+  for (let y = now + 6; y >= now - 40; y--) years.add(y);
+  for (const x of [draft.start.year, draft.end.year]) if (x) years.add(+x);
+  const yearOptions = [...years].sort((a, b) => b - a);
+
+  const update = (next: PeriodDraft) => {
+    setDraft(next);
+    const text = fromDraft(next);
+    // Don't wipe unrecognised text until a date has actually been picked.
+    if (unparsed && !text) return;
+    setSynced(text);
+    onChange(text);
+  };
+
+  const start = fromDraft({ ...draft, end: emptyMY, present: false });
+  const endOnly = fromDraft({ start: draft.end, end: emptyMY, present: false });
+  const key = (x: MonthYearDraft) => (x.year ? +x.year * 12 + (x.month === "" ? 0 : +x.month) : null);
+  const s = key(draft.start);
+  const e = key(draft.end);
+  const backwards = !draft.present && s !== null && e !== null && e < s;
+
+  const side = (label: string, which: "start" | "end", disabled = false) => {
+    const v = draft[which];
+    const set = (patch: Partial<MonthYearDraft>) => update({ ...draft, [which]: { ...v, ...patch } });
+    return (
+      <div className="min-w-0">
+        <Label text={label} />
+        <div className="flex gap-2">
+          <select
+            aria-label={`${label} month`}
+            value={v.month}
+            disabled={disabled}
+            onChange={(ev) => set({ month: ev.target.value })}
+            className={`${inputCls} disabled:opacity-40`}
+          >
+            <option value="">Month</option>
+            {MONTHS.map((m, i) => (
+              <option key={m} value={i}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={`${label} year`}
+            value={v.year}
+            disabled={disabled}
+            onChange={(ev) => set({ year: ev.target.value })}
+            className={`${inputCls} disabled:opacity-40`}
+          >
+            <option value="">Year</option>
+            {yearOptions.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="mb-3">
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        {side("Start", "start")}
+        {side("End", "end", draft.present)}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <label className="flex cursor-pointer items-center gap-2 font-mono text-[0.78rem] text-fg">
+          <input
+            type="checkbox"
+            checked={draft.present}
+            onChange={(ev) => update({ ...draft, present: ev.target.checked })}
+            className="accent-[var(--cyan)]"
+          />
+          {presentLabel}
+        </label>
+        <span className="font-mono text-[0.72rem] text-muted">
+          Shows as: <span className="text-fg">{value.trim() || "—"}</span>
+        </span>
+      </div>
+      {unparsed && (
+        <p className="mt-1 font-mono text-[0.7rem] text-amber">
+          Current text isn&apos;t a recognised date. Pick a start and end to replace it.
+        </p>
+      )}
+      {!unparsed && (draft.start.month !== "" && !draft.start.year) && (
+        <p className="mt-1 font-mono text-[0.7rem] text-amber">Pick a start year.</p>
+      )}
+      {!unparsed && !draft.present && draft.end.month !== "" && !draft.end.year && (
+        <p className="mt-1 font-mono text-[0.7rem] text-amber">Pick an end year.</p>
+      )}
+      {!start && endOnly && <p className="mt-1 font-mono text-[0.7rem] text-amber">Pick a start date.</p>}
+      {backwards && <p className="mt-1 font-mono text-[0.7rem] text-amber">End is before start.</p>}
+    </div>
   );
 }
 
