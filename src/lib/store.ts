@@ -11,6 +11,7 @@ export const CONTENT_TAG = "portfolio-content";
 
 const CONTENT_KEY = "portfolio:content";
 const HISTORY_KEY = "portfolio:history";
+const SAVED_AT_KEY = "portfolio:savedAt";
 const HISTORY_LIMIT = 20;
 const MEDIA_PREFIX = "portfolio:media:";
 
@@ -90,19 +91,34 @@ export async function getContentForEditing(): Promise<PortfolioContent> {
   return readContentUncached();
 }
 
-export async function saveContent(input: unknown): Promise<PortfolioContent> {
+/** When the live content was last saved (ISO string), or null if never saved / no store. */
+export async function getLastSavedAt(): Promise<string | null> {
+  if (!isStoreConfigured()) return null;
+  return redis<string | null>(["GET", SAVED_AT_KEY]);
+}
+
+export async function saveContent(input: unknown): Promise<{ content: PortfolioContent; savedAt: string }> {
   const content = normalizeContent(input, defaultContent);
   const json = JSON.stringify(content);
-  const previous = await redis<string | null>(["GET", CONTENT_KEY]);
-  const commands: RedisArg[][] = [["SET", CONTENT_KEY, json]];
+  const savedAt = new Date().toISOString();
+  const [previous, previousSavedAt] = await redis<[string | null, string | null]>([
+    "MGET",
+    CONTENT_KEY,
+    SAVED_AT_KEY,
+  ]);
+  const commands: RedisArg[][] = [
+    ["SET", CONTENT_KEY, json],
+    ["SET", SAVED_AT_KEY, savedAt],
+  ];
   if (previous && previous !== json) {
     commands.push(
-      ["LPUSH", HISTORY_KEY, JSON.stringify({ savedAt: new Date().toISOString(), content: previous })],
+      // Label the old version with when it went live (falls back to now for pre-timestamp data).
+      ["LPUSH", HISTORY_KEY, JSON.stringify({ savedAt: previousSavedAt ?? savedAt, content: previous })],
       ["LTRIM", HISTORY_KEY, 0, HISTORY_LIMIT - 1],
     );
   }
   await redisPipeline(commands);
-  return content;
+  return { content, savedAt };
 }
 
 export type HistoryEntry = { savedAt: string; content: PortfolioContent };

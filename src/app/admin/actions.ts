@@ -43,14 +43,15 @@ export type SaveResult = { ok: true; savedAt: string } | { ok: false; error: str
 
 export async function save(content: unknown): Promise<SaveResult> {
   if (!(await isAdmin())) return { ok: false, error: "Your session expired — sign in again." };
+  let savedAt: string;
   try {
-    await saveContent(content);
+    ({ savedAt } = await saveContent(content));
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Save failed." };
   }
   updateTag(CONTENT_TAG);
   revalidatePath("/", "layout");
-  return { ok: true, savedAt: new Date().toISOString() };
+  return { ok: true, savedAt };
 }
 
 export async function loadHistory(): Promise<HistoryEntry[]> {
