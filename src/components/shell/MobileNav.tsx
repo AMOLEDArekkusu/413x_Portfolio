@@ -23,7 +23,7 @@ export function MobileNav({
             }`}
           >
             <Icon className="text-[18px]" />
-            <span className="font-mono text-[9.5px]">{tab.label}</span>
+            <span className="font-mono text-[9.5px]">{tab.shortLabel ?? tab.label}</span>
           </button>
         );
       })}

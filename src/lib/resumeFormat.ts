@@ -1,7 +1,7 @@
 // Pure helpers shared by the PDF generator (src/lib/resume.ts) and the admin
 // Resume tab. Kept free of pdf-lib so the admin UI can import them cheaply.
 
-import type { PortfolioContent, Project, SkillGroup } from "@/content/types";
+import { hasEvidence, type Achievement, type Education, type PortfolioContent, type Project, type SkillGroup } from "@/content/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_RE =
@@ -112,6 +112,33 @@ export const pdfSkillGroups = (content: PortfolioContent) =>
 /** Projects the PDF renders. */
 export const pdfProjects = (content: PortfolioContent): Project[] =>
   content.resume.includeProjects ? content.projects.filter((p) => p.title.trim() && p.includeInPdf !== false) : [];
+
+/** Stable-ish key an achievement uses to link to an Education entry (no ids exist on education). */
+export const educationKey = (e: Education) =>
+  `${e.degree.trim()} @ ${e.institution.trim()}`.toLowerCase();
+
+/** Achievements the PDF renders: split into those under an education entry and the standalone section. */
+export function pdfAchievements(content: PortfolioContent) {
+  const byEducation = new Map<string, Achievement[]>();
+  const standalone: Achievement[] = [];
+  if (!content.resume.includeAchievements) return { byEducation, standalone };
+  const keys = new Set(content.resume.education.map(educationKey));
+  for (const a of content.achievements) {
+    if (!a.title.trim() || a.includeInPdf === false || !hasEvidence(a)) continue;
+    if (a.education && keys.has(a.education)) {
+      byEducation.set(a.education, [...(byEducation.get(a.education) ?? []), a]);
+    } else standalone.push(a);
+  }
+  return { byEducation, standalone };
+}
+
+/** One-line form used under an education entry: "Champion - XYZ Competition, IEEE (Mar 2025)". */
+export function achievementLine(a: Achievement) {
+  const head = [a.result.trim(), a.title.trim()].filter(Boolean).join(" - ");
+  const org = a.organizer.trim();
+  const when = formatPeriod(a.period);
+  return `${head}${org && !a.title.toLowerCase().includes(org.toLowerCase()) ? `, ${org}` : ""}${when ? ` (${when})` : ""}`;
+}
 
 /** Bullets for a project: its resume summary when set, else the full description. */
 export const projectBullets = (p: Project) => toBullets(p.resumeSummary?.trim() || p.description);

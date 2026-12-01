@@ -4,7 +4,7 @@
 // admin portal and stored in Redis; you don't need to touch this file.
 // ---------------------------------------------------------------------------
 
-import type { PortfolioContent, Project, Resume, SkillGroup, WorkExperience } from "./types";
+import type { Achievement, PortfolioContent, Project, Resume, SkillGroup, WorkExperience } from "./types";
 
 const profile = {
   name: "Yap Yu Jie",
@@ -107,6 +107,20 @@ const workExperience: WorkExperience[] = [
   },
 ];
 
+const achievements: Achievement[] = [
+  {
+    title: "AMD Developer Hackathon ACT II",
+    category: "Hackathon",
+    result: "Participant — Unicorn Track",
+    organizer: "AMD",
+    period: "",
+    description: "Built GuildHouse as a team: a local-first, multi-tenant AI runtime with hot-swappable YAML domain packs.",
+    evidence: [
+      { label: "Certificate", url: "/certificates/AMD Developer Hackathon_ ACT II-certificate.jpg" },
+    ],
+  },
+];
+
 const skillGroups: SkillGroup[] = [
   {
     category: "Wireless & Signal",
@@ -151,6 +165,7 @@ const resume: Resume = {
   ],
   includeCoursework: true,
   includeProjects: true,
+  includeAchievements: true,
   additionalInfo: "",
   skillOrder: [],
 };
@@ -162,6 +177,7 @@ export const defaultContent: PortfolioContent = {
   projects,
   stats,
   workExperience,
+  achievements,
   skillGroups,
   socials,
   resume,

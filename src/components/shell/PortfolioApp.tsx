@@ -20,6 +20,7 @@ import { SkillsPanel } from "@/components/panels/SkillsPanel";
 import { AcademicPanel } from "@/components/panels/AcademicPanel";
 import { ExperiencePanel } from "@/components/panels/ExperiencePanel";
 import { ElsewherePanel } from "@/components/panels/ElsewherePanel";
+import { AchievementsPanel } from "@/components/panels/AchievementsPanel";
 
 export function PortfolioApp() {
   const [activeTab, setActiveTab] = useState<TabId>("dashboard");
@@ -84,6 +85,7 @@ export function PortfolioApp() {
                     {activeTab === "skills" && <SkillsPanel />}
                     {activeTab === "academic" && <AcademicPanel />}
                     {activeTab === "experience" && <ExperiencePanel />}
+                    {activeTab === "achievements" && <AchievementsPanel />}
                     {activeTab === "elsewhere" && <ElsewherePanel />}
                   </motion.div>
                 </AnimatePresence>
