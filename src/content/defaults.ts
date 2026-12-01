@@ -46,6 +46,9 @@ const projects: Project[] = [
       "Final Year Project investigating massive MIMO as an enabler for large-scale IoT connectivity. Explores grant-based (SUCRe) and grant-free access protocols to handle sporadic uplink traffic from thousands of devices, alongside singular-vector precoding and non-coherent detection for ultra-reliable low-latency links under imperfect CSI. Also examines cross-layer PHY/MAC integration and network slicing trade-offs across eMBB, URLLC, and mMTC.",
     pills: ["MATLAB", "Signal Processing", "IEEE format", "Massive MIMO", "IoT Connectivity", "Hybrid Access Protocols", "Power Control", "Cross-Layer Optimization", "Network Slicing"],
     status: "In progress",
+    // PDF only; the website keeps the full description above.
+    resumeSummary:
+      "Investigating Massive MIMO for large-scale IoT: grant-based (SUCRe) vs grant-free access under imperfect CSI.\nClosed-form SINR with MR/ZF combining and power control, balancing latency, power and spectral efficiency.",
   },
   {
     tag: "Hackathon",
