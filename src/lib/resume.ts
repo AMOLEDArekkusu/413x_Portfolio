@@ -12,6 +12,10 @@
 //  - Standard font (Helvetica) and standard section headings.
 //  - Every bullet is "• text" in one text run, so parsers see the marker.
 //  - Dates as "MMM YYYY – MMM YYYY"; URLs written out in full; metadata set.
+//  - Experience/Education/Award entries use the standard 2-line header:
+//    "Title ...... Date" then "Organisation, Location" (no pipe-joined fields).
+//  - Every line, header included, is written in top-to-bottom order in the
+//    content stream, so extractors never read a section above the name.
 //  - An entry (job, degree, project…) is never split across pages.
 
 import {
@@ -40,8 +44,11 @@ import {
   pdfProjects,
   pdfCertificates,
   pdfSkillGroups,
+  byRecency,
   projectBullets,
   stripBullet,
+  tidyOrg,
+  tidyPlace,
   toBullets,
 } from "@/lib/resumeFormat";
 
@@ -49,16 +56,17 @@ import {
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
 const MARGIN_X = 46;
-const MARGIN_Y = 38;
+const MARGIN_Y = 34;
 const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
 const SIZE = { name: 20, title: 10.5, contact: 9.5, heading: 11, body: 10 };
-const LEADING = 1.24;
-const SECTION_GAP = 9; // space above a section heading
-const ENTRY_GAP = 4; // space between entries within a section
+const LEADING = 1.2;
+const SECTION_GAP = 8; // space above a section heading
+const ENTRY_GAP = 3; // space between entries within a section
 const INK = rgb(0.1, 0.13, 0.2); // dark navy
 const RULE = rgb(0.35, 0.38, 0.45);
 const SEP = " | ";
+const DOT = " • "; // contact-line separator
 const BULLET = "•  ";
 
 /** Characters Helvetica (WinAnsi) can't encode, or that parsers split on, mapped to safe equivalents. */
@@ -131,13 +139,15 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
    * Positioning runs separately breaks when a viewer substitutes a slightly
    * wider font for Helvetica-Bold (the space before "|" disappears).
    */
-  const runs = (parts: { s: string; font: PDFFont }[], x: number, size: number) => {
+  const runs = (parts: { s: string; font: PDFFont }[], x: number, size: number, tracking = 0) => {
     if (measuring || !parts.some((p) => p.s)) return;
     const ops = [pushGraphicsState(), beginText(), setFillingColor(INK), setTextMatrix(1, 0, 0, 1, x, y - size)];
+    if (tracking) ops.push(setCharacterSpacing(tracking));
     for (const { s, font } of parts) {
       if (!s) continue;
       ops.push(setFontAndSize(page.node.newFontDictionary(font.name, font.ref), size), showText(font.encodeText(s)));
     }
+    if (tracking) ops.push(setCharacterSpacing(0));
     ops.push(endText(), popGraphicsState());
     page.pushOperators(...ops);
   };
@@ -154,8 +164,8 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
    * starts at `indent`, later lines at `hang`. Words of the same font on a line
    * are drawn as one text run so parsers read them in order.
    */
-  const flow = (segs: Seg[], opts: { size?: number; indent?: number; hang?: number } = {}) => {
-    const { size = SIZE.body, indent = 0, hang = indent } = opts;
+  const flow = (segs: Seg[], opts: { size?: number; indent?: number; hang?: number; right?: number } = {}) => {
+    const { size = SIZE.body, indent = 0, hang = indent, right = 0 } = opts;
     const words = segs.flatMap((s) => {
       const font = s.bold ? bold : regular;
       return clean(s.text).split(" ").filter(Boolean).map((w) => ({ w, font }));
@@ -167,7 +177,7 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
     const lines: Word[][] = [[]];
     let lineW = 0;
     for (const word of words) {
-      const max = CONTENT_W - (lines.length === 1 ? indent : hang);
+      const max = CONTENT_W - (lines.length === 1 ? indent + right : hang);
       let w = word.font.widthOfTextAtSize(word.w, size);
       const cur = lines[lines.length - 1];
       if (cur.length && lineW + space(word.font) + w > max) {
@@ -219,6 +229,37 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
   const labelled = (label: string, value: string) =>
     flow(clean(label) ? [{ text: `${label}:`, bold: true }, { text: value }] : [{ text: value }]);
 
+  /**
+   * Line 1 of a 2-line entry header: bold title on the left, date right-aligned
+   * on the same baseline. The title is written first so parsers read
+   * "Title  Date" in order; it wraps short of the date column if too long.
+   */
+  const titleWithDate = (title: string, date?: string) => {
+    const d = clean(date ?? "");
+    const size = SIZE.body;
+    ensure(size * LEADING);
+    const y0 = y;
+    const p0 = page;
+    const dateW = d ? regular.widthOfTextAtSize(d, size) : 0;
+    const gap = d ? 12 : 0;
+    flow([{ text: title, bold: true }], { right: dateW + gap });
+    if (d && !measuring) {
+      const yNow = y;
+      const pNow = page;
+      y = y0;
+      page = p0;
+      runs([{ s: d, font: regular }], PAGE_W - MARGIN_X - dateW, size);
+      y = yNow;
+      page = pNow;
+    }
+  };
+
+  /** Line 2 of a 2-line entry header: "Organisation, Location". */
+  const orgLine = (org?: string, location?: string) => {
+    const s = [tidyOrg(org), tidyPlace(location)].filter(Boolean).join(", ");
+    if (clean(s)) flow([{ text: s }]);
+  };
+
   /** Entry header: bold name followed by " | detail | detail". */
   const entryHeader = (name: string, ...details: (string | undefined)[]) => {
     const rest = details.map((d) => clean(d ?? "")).filter(Boolean);
@@ -249,9 +290,7 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
   const centered = (s: string, font: PDFFont, size: number, tracking = 0) => {
     if (!s) return;
     const w = font.widthOfTextAtSize(s, size) + tracking * Math.max(s.length - 1, 0);
-    if (tracking) page.pushOperators(setCharacterSpacing(tracking));
-    page.drawText(s, { x: (PAGE_W - w) / 2, y: y - size, size, font, color: INK });
-    if (tracking) page.pushOperators(setCharacterSpacing(0));
+    runs([{ s, font }], (PAGE_W - w) / 2, size, tracking);
   };
 
   const link = (x: number, yBase: number, w: number, h: number, uri: string) => {
@@ -287,7 +326,7 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
   type Item = { text: string; href?: string };
   const personal: Item[] = [
     { text: clean(resume.phone) },
-    { text: clean(resume.location) },
+    { text: clean(tidyPlace(resume.location)) },
     { text: clean(profile.email), href: `mailto:${profile.email.trim()}` },
   ].filter((c) => c.text);
   const links = profileLinks.filter((c) => c.text);
@@ -295,12 +334,11 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
   rule(5);
   {
     const size = SIZE.contact;
-    const sepW = regular.widthOfTextAtSize(SEP, size);
+    const sepW = regular.widthOfTextAtSize(DOT, size);
     const width = (items: Item[]) =>
       items.reduce((a, i) => a + regular.widthOfTextAtSize(i.text, size), 0) + sepW * Math.max(items.length - 1, 0);
-    // One line when everything fits; else personal details / profile links on two lines.
-    let lines: Item[][] =
-      width([...personal, ...links]) <= CONTENT_W ? [[...personal, ...links]] : [personal, links];
+    // Line 1: Phone • Location • Email. Line 2: LinkedIn • GitHub / portfolio.
+    let lines: Item[][] = [personal, links];
     // Fall back to greedy packing if a line is still too wide (very long URLs).
     if (lines.some((l) => width(l) > CONTENT_W)) {
       lines = [[]];
@@ -312,7 +350,7 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
     }
     for (const items of lines.filter((l) => l.length)) {
       let x = (PAGE_W - width(items)) / 2;
-      runs([{ s: items.map((i) => i.text).join(SEP), font: regular }], x, size);
+      runs([{ s: items.map((i) => i.text).join(DOT), font: regular }], x, size);
       items.forEach((item, i) => {
         if (i) x += sepW;
         const w = regular.widthOfTextAtSize(item.text, size);
@@ -333,25 +371,30 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
   const education = resume.education.filter((e) => e.degree.trim() || e.institution.trim());
   const awards = pdfAchievements(content);
   const courses = resume.includeCoursework ? content.coursework.map((c) => c.title.trim()).filter(Boolean) : [];
-  section("Education", [
-    ...education.map((e) => () => {
-      // Degree | University, Location | Period
-      const school = [e.institution, e.location].map((s) => s?.trim()).filter(Boolean).join(", ");
-      if (e.degree.trim()) entryHeader(e.degree, school, formatPeriod(e.period));
-      else entryHeader(school, formatPeriod(e.period));
-      e.details.forEach(bullet);
-      (awards.byEducation.get(educationKey(e)) ?? []).forEach((a) => bullet(achievementLine(a)));
-    }),
-    ...(courses.length ? [() => labelled("Relevant Coursework", courses.join(", "))] : []),
-  ], 2);
+  section("Education", education.map((e, i) => () => {
+    // Line 1: Degree ............ Period
+    // Line 2: University, Location
+    // Relevant Coursework (first entry only), then details / achievements as bullets.
+    if (e.degree.trim()) {
+      titleWithDate(e.degree, formatPeriod(e.period));
+      orgLine(e.institution, e.location);
+    } else titleWithDate([tidyOrg(e.institution), tidyPlace(e.location)].filter(Boolean).join(", "), formatPeriod(e.period));
+    if (i === 0 && courses.length) labelled("Relevant Coursework", courses.join(", "));
+    // No CGPA/GPA on the resume.
+    e.details.filter((d) => !/c?gpa/i.test(d)).forEach(bullet);
+    (awards.byEducation.get(educationKey(e)) ?? []).forEach((a) => bullet(achievementLine(a)));
+  }));
 
   // ---- Experience ----
-  const jobs = content.workExperience.filter((w) => w.role.trim() || w.company.trim());
+  // Reverse-chronological: ongoing ("Present") roles first, then by most recent end date.
+  const jobs = byRecency(content.workExperience.filter((w) => w.role.trim() || w.company.trim()));
   section(
     jobs.length && jobs.every((w) => /intern/i.test(w.role)) ? "Internship" : "Experience",
     jobs.map((w) => () => {
-      // Role | Company | City, State | Period
-      entryHeader(w.role.trim() || w.company, w.role.trim() ? w.company : "", w.location, formatPeriod(w.period));
+      // Line 1: Job Title ............ Period
+      // Line 2: Company, City, State
+      titleWithDate(w.role.trim() || tidyOrg(w.company), formatPeriod(w.period));
+      orgLine(w.role.trim() ? w.company : "", w.location);
       w.bullets.forEach(bullet);
     }),
   );
@@ -405,9 +448,10 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
   section(
     "Awards & Competitions",
     awards.standalone.map((a) => () => {
-      // Title | Result | Organizer, Location | Period
-      const org = [a.organizer, a.location].map((s) => s?.trim()).filter(Boolean).join(", ");
-      entryHeader(a.title, a.result, org, formatPeriod(a.period));
+      // Line 1: Result - Title ............ Period
+      // Line 2: Organizer, Location
+      titleWithDate([a.result.trim(), a.title.trim()].filter(Boolean).join(" - "), formatPeriod(a.period));
+      orgLine(a.organizer, a.location);
       toBullets(a.description).forEach(bullet);
     }),
   );
