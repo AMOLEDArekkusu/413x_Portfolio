@@ -33,6 +33,6 @@ export const TABS: TabDef[] = [
  * Mobile bottom bar: four primary destinations within thumb reach, the rest
  * behind "More" — seven equal tabs don't fit one row at phone widths.
  */
-export const MOBILE_PRIMARY: TabId[] = ["dashboard", "projects", "experience", "achievements"];
+export const MOBILE_PRIMARY: TabId[] = ["dashboard", "projects", "skills", "experience"];
 export const MOBILE_OVERFLOW: TabId[] = TABS.map((t) => t.id).filter((id) => !MOBILE_PRIMARY.includes(id));
 export const tabDef = (id: TabId) => TABS.find((t) => t.id === id)!;
