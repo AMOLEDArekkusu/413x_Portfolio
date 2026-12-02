@@ -1,7 +1,7 @@
 // Pure helpers shared by the PDF generator (src/lib/resume.ts) and the admin
 // Resume tab. Kept free of pdf-lib so the admin UI can import them cheaply.
 
-import { hasEvidence, type Achievement, type Education, type PortfolioContent, type Project, type SkillGroup } from "@/content/types";
+import { hasEvidence, type Achievement, type Certificate, type Education, type PortfolioContent, type Project, type SkillGroup } from "@/content/types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_RE =
@@ -130,6 +130,29 @@ export function pdfAchievements(content: PortfolioContent) {
     } else standalone.push(a);
   }
   return { byEducation, standalone };
+}
+
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Certificates the PDF lists under "Certifications": skill-group certificates, minus any that only
+ * prove an achievement already printed under an Education entry (same file, or the same event name).
+ */
+export function pdfCertificates(content: PortfolioContent) {
+  const underEducation = [...pdfAchievements(content).byEducation.values()].flat();
+  const files = new Set(underEducation.flatMap((a) => a.evidence.map((f) => f.url.trim())).filter(Boolean));
+  const titles = underEducation.map((a) => words(`${a.title} ${a.organizer}`)).filter(Boolean);
+  return content.skillGroups
+    .map((g) => g.certificate)
+    .filter((c): c is Certificate => Boolean(c && c.title.trim()))
+    .filter((c) => {
+      if (c.image && files.has(c.image.trim())) return false;
+      // Compare the cert's name without its issuer, e.g. "GuildHouse - AMD Hackathon" → "amd hackathon".
+      const issuer = words(c.issuer);
+      let name = words(c.title);
+      if (issuer) name = words(name.replace(issuer, " "));
+      return !name || !titles.some((t) => ` ${t} `.includes(` ${name} `));
+    });
 }
 
 /** One-line form used under an education entry: "Champion - XYZ Competition, IEEE (Mar 2025)". */

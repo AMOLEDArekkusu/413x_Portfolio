@@ -38,6 +38,7 @@ import {
   formatPeriod,
   pdfAchievements,
   pdfProjects,
+  pdfCertificates,
   pdfSkillGroups,
   projectBullets,
   stripBullet,
@@ -376,9 +377,8 @@ export async function renderResume(content: PortfolioContent): Promise<{ bytes: 
   ], 0);
 
   // ---- Certifications ----
-  const certs = content.skillGroups
-    .map((g) => g.certificate)
-    .filter((c): c is NonNullable<typeof c> => Boolean(c && c.title.trim()));
+  // Skips certs that only back an achievement already printed under Education.
+  const certs = pdfCertificates(content);
   section(
     "Certifications",
     certs.map((c) => () => {
