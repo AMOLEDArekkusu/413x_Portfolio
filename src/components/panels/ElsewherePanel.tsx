@@ -14,7 +14,7 @@ import {
 import { IconType } from "react-icons";
 import { useContent } from "@/content/ContentProvider";
 
-const iconMap: Record<string, IconType> = {
+export const iconMap: Record<string, IconType> = {
   "[gh]": BsGithub,
   "[in]": BsLinkedin,
   "[ig]": BsInstagram,

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BsCheck2, BsClipboard, BsEnvelopeFill } from "react-icons/bs";
+import { useContent } from "@/content/ContentProvider";
 import { motion, AnimatePresence } from "motion/react";
 import { useTheme } from "@/lib/useTheme";
 import { WifiIcon } from "@/components/shell/MobileStatusBar";
@@ -87,6 +89,15 @@ export function MobileControlCenter({
 }) {
   const { dark, toggle } = useTheme();
   const overlayRef = useRef<HTMLDivElement>(null);
+  const { profile } = useContent();
+  const [copied, setCopied] = useState(false);
+
+  function copyEmail() {
+    navigator.clipboard?.writeText(profile.email).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    });
+  }
 
   /* close on backdrop tap or Escape */
   useEffect(() => {
@@ -126,7 +137,7 @@ export function MobileControlCenter({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -16, scale: 0.95 }}
             transition={{ type: "spring", damping: 28, stiffness: 320 }}
-            className="fixed top-2 right-3 z-50 w-64 rounded-md border border-line bg-surface p-4 shadow-2xl md:hidden"
+            className="fixed top-[calc(0.5rem+env(safe-area-inset-top))] right-3 z-50 w-72 rounded-md border border-line bg-surface p-4 shadow-2xl md:hidden"
           >
             {/* header */}
             <div className="mb-3 flex items-center justify-between">
@@ -136,7 +147,7 @@ export function MobileControlCenter({
               <button
                 onClick={onClose}
                 aria-label="Close Control Centre"
-                className="flex h-6 w-6 items-center justify-center rounded-[3px] border border-line text-fg text-xs font-bold"
+                className="-mr-2 flex h-11 w-11 items-center justify-center rounded-[3px] text-fg text-sm font-bold"
               >
                 ✕
               </button>
@@ -163,30 +174,22 @@ export function MobileControlCenter({
                 accent="cyan"
               />
 
-              {/* placeholder tiles */}
-              <ControlTile
-                icon={
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-                    <line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                    <line x1="12" y1="12" x2="15" y2="15" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                  </svg>
-                }
-                label="Focus"
-                active={false}
-                accent="amber"
-              />
+              {/* contact tiles — replace decorative placeholders with real actions */}
+              <a
+                href={`mailto:${profile.email}`}
+                className="flex flex-col items-center justify-center gap-1.5 rounded-md border border-line bg-surface-2 p-3 text-fg transition-all active:scale-95"
+                style={{ minHeight: 72 }}
+              >
+                <BsEnvelopeFill className="text-[22px]" />
+                <span className="font-sans text-[10px] font-semibold uppercase tracking-wide opacity-80">Email</span>
+              </a>
 
               <ControlTile
-                icon={
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                    <rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" strokeWidth="2"/>
-                    <path d="M9 12h6M12 9v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                  </svg>
-                }
-                label="Aeroplane"
-                active={false}
-                accent="cyan"
+                icon={copied ? <BsCheck2 /> : <BsClipboard />}
+                label={copied ? "Copied" : "Copy email"}
+                active={copied}
+                accent="amber"
+                onClick={copyEmail}
               />
             </div>
 
