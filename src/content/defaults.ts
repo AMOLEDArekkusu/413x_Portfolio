@@ -86,9 +86,9 @@ const stats = [
 const workExperience: WorkExperience[] = [
   {
     role: "Part Time PC Assembly Technician",
-    company: "SNS Network(M) Sdn.Bhd",
+    company: "SNS Network (M) Sdn. Bhd.",
     period: "June-2026-June-2026",
-    location: "Ipoh,Perak",
+    location: "Ipoh, Perak",
     bullets: [
       "Assemble and configure PC systems for customers.",
       "Troubleshoot hardware and software issues and fix it as soon as possible",
@@ -98,7 +98,7 @@ const workExperience: WorkExperience[] = [
 
   {
     role: "IT Intern",
-    company: "Wealth Mastery Academy Sdn.Bhd ",
+    company: "Wealth Mastery Academy Sdn. Bhd.",
     period: "Oct-2025-Jan-2026",
     location: "Gurney Tower, Penang",
     bullets: [

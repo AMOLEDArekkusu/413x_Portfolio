@@ -81,6 +81,39 @@ export function isMalformedPeriod(raw: string | undefined): boolean {
   return /[A-Za-z]{3,}\.?-\d{4}|\d{4}-[A-Za-z]{3,}/.test(s) || parseDates(s) === null;
 }
 
+/**
+ * Sort key for reverse-chronological order: ongoing ("Present") roles first (latest start first),
+ * then by end date, newest first. Unparseable/empty periods sort last.
+ */
+function recencyKey(raw: string | undefined): [number, number] {
+  const v = parsePeriod(raw);
+  const ym = (d?: MonthYear) => (d ? d.year * 12 + (d.month ?? 11) : -1);
+  if (!v || (!v.start && !v.end)) return [-1, -1];
+  if (v.end === "present") return [1, ym(v.start)];
+  return [0, ym(v.end ?? v.start)];
+}
+
+/** Items newest first by their `period` (stable for ties). */
+export function byRecency<T extends { period: string }>(items: T[]): T[] {
+  return items
+    .map((item, i) => ({ item, i, k: recencyKey(item.period) }))
+    .sort((a, b) => b.k[0] - a.k[0] || b.k[1] - a.k[1] || a.i - b.i)
+    .map(({ item }) => item);
+}
+
+/** "Ipoh,Perak" → "Ipoh, Perak". */
+export const tidyPlace = (s: string | undefined) =>
+  (s ?? "").replace(/\s*,\s*/g, ", ").replace(/\s{2,}/g, " ").replace(/^, |, $/g, "").trim();
+
+/** Normalises company spacing: "SNS Network(M) Sdn.Bhd" → "SNS Network (M) Sdn. Bhd.". */
+export const tidyOrg = (s: string | undefined) =>
+  tidyPlace(s)
+    .replace(/(\S)\(/g, "$1 (")
+    .replace(/\)(?=\w)/g, ") ")
+    .replace(/\bSdn\.?\s*Bhd\b\.?/gi, "Sdn. Bhd.")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
 /** Removes a leading "•", "-", "*", "–" or "·" bullet marker that was typed into the text. */
 export const stripBullet = (s: string) => s.replace(/^\s*(?:[•\-*–—·▪●◦]\s*)+/, "").trim();
 
