@@ -63,14 +63,23 @@ async function redisPipeline(commands: RedisArg[][]): Promise<void> {
 // Content
 // ---------------------------------------------------------------------------
 
-async function readContentUncached(): Promise<PortfolioContent> {
-  if (!isStoreConfigured()) return defaultContent;
-  const raw = await redis<string | null>(["GET", CONTENT_KEY]);
-  if (!raw) return defaultContent;
-  return normalizeContent(JSON.parse(raw), defaultContent);
+async function readRawContent(): Promise<string | null> {
+  if (!isStoreConfigured()) return null;
+  return redis<string | null>(["GET", CONTENT_KEY]);
 }
 
-const readContentCached = unstable_cache(readContentUncached, ["portfolio-content-v1"], {
+function parseContent(raw: string | null): PortfolioContent {
+  return raw ? normalizeContent(JSON.parse(raw), defaultContent) : defaultContent;
+}
+
+async function readContentUncached(): Promise<PortfolioContent> {
+  return parseContent(await readRawContent());
+}
+
+// Cache the raw stored JSON, not the normalized object: the data cache outlives
+// deploys, so a cached object would keep the old shape after PortfolioContent
+// gains a field. Normalizing on every read keeps it in step with the code.
+const readRawContentCached = unstable_cache(readRawContent, ["portfolio-content-raw-v2"], {
   tags: [CONTENT_TAG],
   revalidate: 3600,
 });
@@ -78,7 +87,7 @@ const readContentCached = unstable_cache(readContentUncached, ["portfolio-conten
 /** Content for rendering. Cached; invalidated by saveContent's caller via updateTag. */
 export async function getContent(): Promise<PortfolioContent> {
   try {
-    return await readContentCached();
+    return parseContent(await readRawContentCached());
   } catch (err) {
     // Never take the public site down because the store hiccupped.
     console.error("[store] falling back to seed content:", err);
