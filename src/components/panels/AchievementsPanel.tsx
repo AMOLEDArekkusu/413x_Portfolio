@@ -70,7 +70,7 @@ export function AchievementsPanel() {
             <motion.div
               key={`${a.title}-${i}`}
               variants={item}
-              className="flex gap-4 rounded-md border border-line bg-surface p-6 transition-colors hover:border-cyan/40"
+              className="flex gap-4 rounded-md border border-line bg-surface p-5 transition-colors hover:border-cyan/40 md:p-6"
             >
               <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-md border border-amber/25 bg-amber/8 text-amber sm:flex">
                 <BsAwardFill className="text-[18px]" />
@@ -119,7 +119,7 @@ function EvidenceButton({ file, onView }: { file: Attachment; onView: () => void
   const Icon = kind === "slides" ? BsFileEarmarkSlides : kind === "image" ? BsFileEarmarkImage : BsFileEarmarkPdf;
   const label = file.label || (kind === "slides" ? "Slides" : kind === "image" ? "Photo" : "Document");
   const cls =
-    "inline-flex items-center gap-1.5 rounded-[3px] border border-line px-3 py-1.5 font-mono text-[0.75rem] text-fg transition-colors hover:border-cyan hover:text-cyan";
+    "inline-flex min-h-11 items-center gap-1.5 rounded-[3px] border border-line px-4 font-mono text-[0.8rem] text-fg transition-colors hover:border-cyan hover:text-cyan active:bg-surface-2 md:min-h-0 md:px-3 md:py-1.5 md:text-[0.75rem]";
 
   // Images and PDFs preview in place; anything else (e.g. PPTX) opens in a new tab.
   if (kind === "image" || kind === "pdf") {
@@ -161,9 +161,10 @@ function EvidenceModal({ viewing, onClose }: { viewing: Viewing; onClose: () => 
         role="dialog"
         aria-modal="true"
         aria-label={`${title} evidence`}
-        className={`fixed left-1/2 top-1/2 z-50 ${
-          pdf ? "w-[min(44rem,92vw)]" : "w-[min(36rem,92vw)]"
-        } -translate-x-1/2 -translate-y-1/2 rounded-md border border-line bg-surface p-5 shadow-2xl`}
+        // Phone: bottom sheet (thumb-reachable close, full width). Desktop: centred dialog.
+        className={`fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-xl border-t border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:max-h-none md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-md md:border md:pb-5 ${
+          pdf ? "md:w-[min(44rem,92vw)]" : "md:w-[min(36rem,92vw)]"
+        }`}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -175,7 +176,7 @@ function EvidenceModal({ viewing, onClose }: { viewing: Viewing; onClose: () => 
           <button
             onClick={onClose}
             aria-label="Close evidence"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[3px] border border-line text-xs font-bold text-fg"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] border border-line text-sm font-bold text-fg md:h-6 md:w-6 md:text-xs"
           >
             ✕
           </button>
@@ -198,7 +199,7 @@ function EvidenceModal({ viewing, onClose }: { viewing: Viewing; onClose: () => 
           href={file.url}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 inline-block font-mono text-[0.75rem] text-cyan hover:underline"
+          className="mt-3 flex min-h-11 items-center justify-center rounded-[3px] border border-cyan font-mono text-[0.8rem] text-cyan md:inline-flex md:min-h-0 md:border-0 md:text-[0.75rem] md:hover:underline"
         >
           Open in new tab ↗
         </a>

@@ -1,67 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { BsChevronLeft } from "react-icons/bs";
+import { BsChevronLeft, BsMoonStarsFill, BsSunFill } from "react-icons/bs";
 import { useContent } from "@/content/ContentProvider";
-import { initials } from "@/lib/initials";
-import { TABS, type TabId } from "@/components/shell/tabs";
-import { MobileStatusBar } from "@/components/shell/MobileStatusBar";
+import { useTheme } from "@/lib/useTheme";
+import { tabDef, type TabId } from "@/components/shell/tabs";
 
-/* ── greeting helper ────────────────────────────────────────────────── */
-function greetingFor(hour: number) {
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
-
-/* ── Main MobileHeader ──────────────────────────────────────────────── */
+/**
+ * Compact in-app header (one 56px row). The phone already draws a real
+ * status bar, so we don't fake a second one here — the vertical space goes
+ * to content. Theme toggle is one tap away for reading in bright light / at night.
+ */
 export function MobileHeader({
   activeTab,
   onClose,
-  onControlCenter,
 }: {
   activeTab: TabId;
   onClose: () => void;
-  onControlCenter: () => void;
 }) {
   const { profile } = useContent();
-  const [greeting, setGreeting] = useState("Hi");
-
-  useEffect(() => {
-    // client-only: avoids server/client hydration mismatch on the greeting
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setGreeting(greetingFor(new Date().getHours()));
-  }, []);
-
-  const label = TABS.find((t) => t.id === activeTab)?.label ?? "";
+  const { dark, toggle } = useTheme();
+  const title = activeTab === "dashboard" ? profile.alias : tabDef(activeTab).label;
 
   return (
-    <header className="border-b border-line bg-surface md:hidden">
-      {/* ── iOS-style status bar — swipe down on icons to open CC ── */}
-      <MobileStatusBar onControlCenter={onControlCenter} />
-
-      {/* ── App nav row ── */}
-      <div className="flex items-center justify-between px-5 pb-4 pt-2">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onClose}
-            aria-label="Back to home screen"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-fg active:scale-90"
-          >
-            <BsChevronLeft className="text-[15px]" />
-          </button>
-          <div>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
-              {activeTab === "dashboard" ? greeting : label}
-            </span>
-            <h1 className="font-display text-3xl font-bold leading-none tracking-wide text-fg">
-              {activeTab === "dashboard" ? profile.alias : label}
-            </h1>
-          </div>
-        </div>
-        <div className="flex h-11 w-11 items-center justify-center rounded-md border border-cyan/30 bg-ink font-mono text-sm font-bold text-cyan-glow shadow-md">
-          {initials(profile.alias)}
-        </div>
+    <header className="sticky top-0 z-10 border-b border-line bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
+      <div className="flex h-14 items-center gap-1 px-1.5">
+        <button
+          onClick={onClose}
+          aria-label="Back to home screen"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg active:bg-surface-2"
+        >
+          <BsChevronLeft className="text-[18px]" />
+        </button>
+        <h1 className="min-w-0 flex-1 truncate font-display text-[1.65rem] leading-none tracking-wide text-fg">
+          {title}
+        </h1>
+        <button
+          onClick={toggle}
+          aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-fg active:bg-surface-2"
+        >
+          {dark ? <BsSunFill className="text-[17px]" /> : <BsMoonStarsFill className="text-[16px]" />}
+        </button>
       </div>
     </header>
   );

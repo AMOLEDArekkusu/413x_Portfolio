@@ -29,6 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // lets env(safe-area-inset-*) report the notch / home-indicator areas
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
