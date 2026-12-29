@@ -321,7 +321,7 @@ export function AdminEditor({
           {section === "profile" && <ProfileSection content={content} update={update} />}
           {section === "about" && <AboutSection content={content} update={update} />}
           {section === "coursework" && (
-            <Section title="Coursework" hint="Shown on the Academic tab as a timeline.">
+            <Section title="Coursework" hint="Shown on the About tab as a timeline.">
               <ListEditor
                 items={content.coursework}
                 onChange={(v) => update("coursework", v)}
@@ -337,7 +337,7 @@ export function AdminEditor({
             </Section>
           )}
           {section === "projects" && (
-            <Section title="Projects" hint="The first project is featured on the Dashboard. Use ↑/↓ to reorder.">
+            <Section title="Projects" hint="The first project is featured on the Overview tab. Use ↑/↓ to reorder.">
               <ListEditor
                 items={content.projects}
                 onChange={(v) => update("projects", v)}
@@ -367,6 +367,27 @@ export function AdminEditor({
                       rows={5}
                       value={p.description}
                       onChange={(description) => set({ ...p, description })}
+                    />
+                    <Field
+                      label="Problem (optional)"
+                      multiline
+                      rows={2}
+                      value={p.problem ?? ""}
+                      onChange={(v) => set({ ...p, problem: v || undefined })}
+                    />
+                    <Field
+                      label="Solution (optional)"
+                      multiline
+                      rows={2}
+                      value={p.solution ?? ""}
+                      onChange={(v) => set({ ...p, solution: v || undefined })}
+                    />
+                    <Field
+                      label="Outcome (optional)"
+                      multiline
+                      rows={2}
+                      value={p.outcome ?? ""}
+                      onChange={(v) => set({ ...p, outcome: v || undefined })}
                     />
                     <LinesField label="Tech / tags (one per line)" value={p.pills} onChange={(pills) => set({ ...p, pills })} />
                     <h3 className="mb-2 mt-4 font-mono text-[0.7rem] uppercase tracking-wide text-muted">
@@ -402,7 +423,7 @@ export function AdminEditor({
             </Section>
           )}
           {section === "stats" && (
-            <Section title="Quick stats" hint="The three tiles on the Dashboard. Values are free text.">
+            <Section title="Quick stats" hint="The three tiles on the Overview tab. Values are free text.">
               <StatsHelper content={content} />
               <ListEditor
                 items={content.stats}
@@ -568,7 +589,7 @@ function ProfileSection({ content, update }: SectionProps) {
 function AboutSection({ content, update }: SectionProps) {
   const a = content.about;
   return (
-    <Section title="About" hint="Intro on the Academic tab.">
+    <Section title="About" hint="Intro on the About tab.">
       <Card>
         <Grid>
           <Field label="Tag" value={a.tag} onChange={(tag) => update("about", { ...a, tag })} />

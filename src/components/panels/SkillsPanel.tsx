@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { EvidenceImage } from "@/components/EvidenceImage";
 import { useContent } from "@/content/ContentProvider";
 import type { SkillGroup } from "@/content/types";
 import { fileKind } from "@/lib/files";
@@ -33,7 +34,7 @@ export function SkillsPanel() {
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
           03 — Skills
         </p>
-        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">The toolbox.</h2>
+        <h1 className="font-display text-3xl font-bold tracking-wide text-fg">Skills: the toolbox.</h1>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -61,9 +62,9 @@ export function SkillsPanel() {
               <div className="mb-3.5 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-[1px] ${accent.dot}`} />
-                  <h4 className="font-mono text-[0.78rem] font-semibold uppercase tracking-[0.06em] text-fg">
+                  <h2 className="font-mono text-[0.78rem] font-semibold uppercase tracking-[0.06em] text-fg">
                     {group.category}
-                  </h4>
+                  </h2>
                 </div>
                 {hasCert && (
                   <span className="font-mono text-[0.65rem] uppercase tracking-wide text-muted">
@@ -114,7 +115,7 @@ export function SkillsPanel() {
                   <p className="mb-1 font-mono text-[0.65rem] uppercase tracking-widest text-muted">
                     Certificate of completion
                   </p>
-                  <h4 className="font-display text-lg font-bold text-fg">{activeCert.title}</h4>
+                  <h2 className="font-display text-lg font-bold text-fg">{activeCert.title}</h2>
                   <p className="mt-0.5 font-mono text-[0.72rem] text-muted">{activeCert.issuer}</p>
                 </div>
                 <button
@@ -143,19 +144,15 @@ export function SkillsPanel() {
                   </a>
                 </>
               ) : activeCert.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <EvidenceImage
                   src={activeCert.image}
-                  alt={`${activeCert.title} certificate`}
-                  className="w-full rounded-[3px] border border-line"
+                  alt={`Certificate: ${activeCert.title}, issued by ${activeCert.issuer}`}
                 />
               ) : (
                 <div className="flex h-40 flex-col items-center justify-center gap-1.5 rounded-[3px] border border-dashed border-line bg-surface-2 text-center">
                   <span className="text-xl">📄</span>
                   <p className="font-mono text-[0.7rem] text-muted">
-                    Certificate image not uploaded yet —
-                    <br />
-                    add it from the admin portal.
+                    Certificate image not available yet.
                   </p>
                 </div>
               )}

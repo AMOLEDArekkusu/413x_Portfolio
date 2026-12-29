@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { BsFileEarmarkImage, BsFileEarmarkPdf, BsFileEarmarkSlides } from "react-icons/bs";
 import { useContent } from "@/content/ContentProvider";
+import { slugify } from "@/lib/routes";
 import { fileKind } from "@/lib/files";
 
 const container = {
@@ -30,9 +31,9 @@ export function ProjectsPanel() {
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
           02 — Projects
         </p>
-        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">
-          What I&rsquo;ve actually shipped.
-        </h2>
+        <h1 className="font-display text-3xl font-bold tracking-wide text-fg">
+          Projects I&rsquo;ve actually shipped.
+        </h1>
         <p className="mt-2 text-sm text-muted">
           Research tooling, hackathon builds, and coursework — in roughly the order I built them.
         </p>
@@ -40,8 +41,9 @@ export function ProjectsPanel() {
 
       <div className="flex flex-col gap-4">
         {projects.map((project) => (
-          <motion.div
+          <motion.article
             key={project.title}
+            id={slugify(project.title)}
             variants={item}
             className="rounded-md border border-line bg-surface p-6 transition-colors hover:border-cyan/40"
           >
@@ -53,8 +55,28 @@ export function ProjectsPanel() {
                 [{project.status}]
               </span>
             </div>
-            <h3 className="mb-2 text-lg font-bold text-fg">{project.title}</h3>
+            <h2 className="mb-2 text-lg font-bold text-fg">{project.title}</h2>
             <p className="mb-4 text-sm leading-relaxed text-muted">{project.description}</p>
+            {(project.problem || project.solution || project.outcome) && (
+              <dl className="mb-4 space-y-2 border-l-2 border-line pl-4 text-sm leading-relaxed">
+                {(
+                  [
+                    ["Problem", project.problem],
+                    ["Solution", project.solution],
+                    ["Tech stack", project.pills.join(", ")],
+                    ["Outcome", project.outcome],
+                  ] as const
+                ).map(
+                  ([label, value]) =>
+                    value && (
+                      <div key={label}>
+                        <dt className="inline font-semibold text-fg">{label}: </dt>
+                        <dd className="inline text-muted">{value}</dd>
+                      </div>
+                    ),
+                )}
+              </dl>
+            )}
             <div className="flex flex-wrap gap-x-3 gap-y-1.5">
               {project.pills.map((pill) => (
                 <span
@@ -85,7 +107,7 @@ export function ProjectsPanel() {
                 })}
               </div>
             )}
-          </motion.div>
+          </motion.article>
         ))}
       </div>
     </motion.div>

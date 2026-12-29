@@ -12,7 +12,7 @@ export function LoginForm() {
     <main className="flex min-h-[100dvh] items-center justify-center bg-bg p-6">
       <form action={action} className="w-full max-w-sm rounded-md border border-line bg-surface p-6 shadow-lg">
         <p className="mb-1 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">{"// restricted"}</p>
-        <h1 className="mb-5 font-display text-3xl text-fg">Admin sign in</h1>
+        <h1 className="mb-5 font-display text-3xl text-fg">Sign in</h1>
         <label className="mb-1.5 block font-mono text-[0.72rem] uppercase tracking-wide text-muted" htmlFor="password">
           Password
         </label>

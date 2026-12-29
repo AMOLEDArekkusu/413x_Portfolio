@@ -3,6 +3,8 @@
 import { motion } from "motion/react";
 import { BsBroadcast, BsCpu, BsShieldLock } from "react-icons/bs";
 import { useContent } from "@/content/ContentProvider";
+import { facts } from "@/lib/facts";
+import { formatPeriod } from "@/lib/resumeFormat";
 
 const container = {
   hidden: {},
@@ -21,7 +23,8 @@ const courseIcon: Record<string, typeof BsBroadcast> = {
 };
 
 export function AcademicPanel() {
-  const { about, coursework } = useContent();
+  const content = useContent();
+  const { about, coursework, education } = content;
 
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl">
@@ -29,7 +32,7 @@ export function AcademicPanel() {
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
           {about.tag}
         </p>
-        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">{about.heading}</h2>
+        <h1 className="font-display text-3xl font-bold tracking-wide text-fg">{about.heading}</h1>
       </div>
 
       <motion.div variants={item} className="mb-8 max-w-2xl space-y-4">
@@ -40,10 +43,40 @@ export function AcademicPanel() {
         ))}
       </motion.div>
 
-      <motion.div variants={item} className="rounded-md border border-line bg-surface p-6">
-        <h3 className="mb-5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-fg">
+      <motion.section variants={item} className="mb-8 rounded-md border border-line bg-surface p-6">
+        <h2 className="mb-5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-fg">
+          &gt; quick_facts
+        </h2>
+        <dl className="space-y-4">
+          {facts(content).map((f) => (
+            <div key={f.q}>
+              <dt className="font-semibold text-fg">{f.q}</dt>
+              <dd className="mt-1 break-words text-sm leading-relaxed text-muted">{f.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </motion.section>
+
+      {education.some((e) => e.degree) && (
+        <motion.section variants={item} className="mb-8 rounded-md border border-line bg-surface p-6">
+          <h2 className="mb-5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-fg">
+            &gt; education
+          </h2>
+          {education.map((e) => (
+            <div key={`${e.degree}-${e.institution}`}>
+              <span className="font-mono text-[0.74rem] text-cyan">{formatPeriod(e.period)}</span>
+              <h3 className="font-semibold text-fg">{e.degree || e.institution}</h3>
+              {e.degree && <p className="mt-0.5 text-[0.8rem] text-muted">{e.institution}</p>}
+            </div>
+          ))}
+        </motion.section>
+      )}
+
+      {coursework.length > 0 && (
+      <motion.section variants={item} className="rounded-md border border-line bg-surface p-6">
+        <h2 className="mb-5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-fg">
           &gt; academic_path
-        </h3>
+        </h2>
         <div className="space-y-0">
           {coursework.map((course, i) => {
             const Icon = courseIcon[course.code] ?? BsCpu;
@@ -58,13 +91,14 @@ export function AcademicPanel() {
                 </div>
                 <div className={last ? "" : "pb-7"}>
                   <span className="font-mono text-[0.74rem] text-cyan">{course.code}</span>
-                  <h4 className="font-semibold text-fg">{course.title}</h4>
+                  <h3 className="font-semibold text-fg">{course.title}</h3>
                 </div>
               </div>
             );
           })}
         </div>
-      </motion.div>
+      </motion.section>
+      )}
     </motion.div>
   );
 }

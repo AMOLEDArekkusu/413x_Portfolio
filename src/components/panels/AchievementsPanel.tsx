@@ -9,6 +9,7 @@ import {
   BsFileEarmarkSlides,
   BsTrophyFill,
 } from "react-icons/bs";
+import { EvidenceImage } from "@/components/EvidenceImage";
 import { useContent } from "@/content/ContentProvider";
 import { hasEvidence, type Attachment } from "@/content/types";
 import { fileKind } from "@/lib/files";
@@ -52,7 +53,7 @@ export function AchievementsPanel() {
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
           06 — Achievements
         </p>
-        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">Competitions &amp; awards.</h2>
+        <h1 className="font-display text-3xl font-bold tracking-wide text-fg">Competitions &amp; awards.</h1>
         <p className="mt-2 text-sm text-muted">Every entry links to evidence of taking part.</p>
       </div>
 
@@ -67,7 +68,7 @@ export function AchievementsPanel() {
       ) : (
         <div className="flex flex-col gap-4">
           {shown.map((a, i) => (
-            <motion.div
+            <motion.article
               key={`${a.title}-${i}`}
               variants={item}
               className="flex gap-4 rounded-md border border-line bg-surface p-5 transition-colors hover:border-cyan/40 md:p-6"
@@ -89,7 +90,7 @@ export function AchievementsPanel() {
                   )}
                   {a.period && <span className="font-mono text-[0.72rem] text-muted">{a.period}</span>}
                 </div>
-                <h3 className="text-lg font-bold text-fg">{a.title}</h3>
+                <h2 className="text-lg font-bold text-fg">{a.title}</h2>
                 {(a.organizer || a.location) && (
                   <p className="mt-0.5 text-[0.8rem] text-muted">
                     {[a.organizer, a.location].filter(Boolean).join(" · ")}
@@ -104,7 +105,7 @@ export function AchievementsPanel() {
                     ))}
                 </div>
               </div>
-            </motion.div>
+            </motion.article>
           ))}
         </div>
       )}
@@ -171,7 +172,7 @@ function EvidenceModal({ viewing, onClose }: { viewing: Viewing; onClose: () => 
             <p className="mb-1 font-mono text-[0.65rem] uppercase tracking-widest text-muted">
               Evidence{file.label ? ` — ${file.label}` : ""}
             </p>
-            <h4 className="font-display text-lg font-bold text-fg">{title}</h4>
+            <h2 className="font-display text-lg font-bold text-fg">{title}</h2>
           </div>
           <button
             onClick={onClose}
@@ -188,12 +189,7 @@ function EvidenceModal({ viewing, onClose }: { viewing: Viewing; onClose: () => 
             className="h-[60vh] w-full rounded-[3px] border border-line bg-surface-2"
           />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={file.url}
-            alt={`${title} evidence`}
-            className="max-h-[65vh] w-full rounded-[3px] border border-line object-contain"
-          />
+          <EvidenceImage src={file.url} alt={`${file.label || "Evidence"}: ${title}`} />
         )}
         <a
           href={file.url}

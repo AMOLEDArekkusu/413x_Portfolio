@@ -3,19 +3,14 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { BsThreeDots, BsX } from "react-icons/bs";
+import { TabLink } from "@/components/shell/TabLink";
 import { MOBILE_OVERFLOW, MOBILE_PRIMARY, tabDef, type TabId } from "@/components/shell/tabs";
 
 /**
  * Single-row iOS-style tab bar: four primary tabs + "More" (bottom sheet).
  * Every target is ≥ 48px tall and sits in the thumb zone.
  */
-export function MobileNav({
-  activeTab,
-  onSelect,
-}: {
-  activeTab: TabId;
-  onSelect: (tab: TabId) => void;
-}) {
+export function MobileNav({ activeTab }: { activeTab: TabId }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const overflowActive = MOBILE_OVERFLOW.includes(activeTab);
 
@@ -26,10 +21,7 @@ export function MobileNav({
     return () => window.removeEventListener("keydown", onKey);
   }, [moreOpen]);
 
-  const select = (tab: TabId) => {
-    onSelect(tab);
-    setMoreOpen(false);
-  };
+  const closeMore = () => setMoreOpen(false);
 
   return (
     <>
@@ -38,7 +30,7 @@ export function MobileNav({
         className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-surface/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {MOBILE_PRIMARY.map((id) => (
-          <NavButton key={id} id={id} active={id === activeTab} onClick={() => select(id)} />
+          <NavButton key={id} id={id} active={id === activeTab} onClick={closeMore} />
         ))}
         <button
           onClick={() => setMoreOpen((o) => !o)}
@@ -99,8 +91,9 @@ export function MobileNav({
                   const active = id === activeTab;
                   return (
                     <li key={id}>
-                      <button
-                        onClick={() => select(id)}
+                      <TabLink
+                        tab={id}
+                        onClick={closeMore}
                         aria-current={active ? "page" : undefined}
                         className={`flex min-h-12 w-full items-center gap-3 rounded-md border px-3 text-left transition-colors active:bg-surface-2 ${
                           active ? "border-cyan/40 bg-cyan/8 text-cyan" : "border-transparent text-fg"
@@ -110,7 +103,7 @@ export function MobileNav({
                           <Icon />
                         </span>
                         <span className="text-[15px] font-semibold">{t.label}</span>
-                      </button>
+                      </TabLink>
                     </li>
                   );
                 })}
@@ -131,7 +124,8 @@ function NavButton({ id, active, onClick }: { id: TabId; active: boolean; onClic
   const t = tabDef(id);
   const Icon = t.icon;
   return (
-    <button
+    <TabLink
+      tab={id}
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={`relative flex min-h-14 flex-col items-center justify-center gap-1 transition-transform active:scale-90 ${
@@ -141,6 +135,6 @@ function NavButton({ id, active, onClick }: { id: TabId; active: boolean; onClic
       {active && <ActiveBar />}
       <Icon className="text-[20px]" />
       <span className="font-mono text-[10.5px] font-medium">{t.shortLabel ?? t.label}</span>
-    </button>
+    </TabLink>
   );
 }

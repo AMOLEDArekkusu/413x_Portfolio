@@ -42,11 +42,11 @@ export function ElsewherePanel() {
     <motion.div variants={container} initial="hidden" animate="show" className="mx-auto max-w-4xl">
       <div className="mb-8">
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
-          04 — Elsewhere
+          04 — Contact
         </p>
-        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">
-          Find me on the network.
-        </h2>
+        <h1 className="font-display text-3xl font-bold tracking-wide text-fg">
+          Contact me, or find me on the network.
+        </h1>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">

@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { MenuBar } from "@/components/shell/MenuBar";
 import { Dock } from "@/components/shell/Dock";
-import { MobileHome } from "@/components/shell/MobileHome";
+import { HomeScreen } from "@/components/shell/HomeScreen";
 import { TitleBar } from "@/components/shell/TitleBar";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { StatusBar } from "@/components/shell/StatusBar";
@@ -13,7 +14,8 @@ import { MobileNav } from "@/components/shell/MobileNav";
 import { MobileControlCenter } from "@/components/shell/MobileControlCenter";
 import { DesktopShortcuts } from "@/components/shell/DesktopShortcuts";
 import { FinderWindow } from "@/components/shell/FinderWindow";
-import { TABS, type TabId } from "@/components/shell/tabs";
+import type { TabId } from "@/components/shell/tabs";
+import { TAB_IDS, TAB_PATHS, tabFromPath } from "@/lib/routes";
 import { DashboardPanel } from "@/components/panels/DashboardPanel";
 import { ProjectsPanel } from "@/components/panels/ProjectsPanel";
 import { SkillsPanel } from "@/components/panels/SkillsPanel";
@@ -23,60 +25,51 @@ import { ElsewherePanel } from "@/components/panels/ElsewherePanel";
 import { AchievementsPanel } from "@/components/panels/AchievementsPanel";
 
 export function PortfolioApp() {
-  const [activeTab, setActiveTab] = useState<TabId>("dashboard");
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+  /* The URL decides what is open: "/" = desktop / home screen, "/projects" etc. =
+     app open on that section. It is known on the server too, so every section
+     is in the prerendered HTML. History rules live in TabLink. */
+  const tab = tabFromPath(pathname);
+  const open = tab !== null;
+  // Remembered while closed, so the Dock reopens the last section.
+  const [lastTab, setLastTab] = useState<TabId>(tab ?? "dashboard");
+  if (tab && tab !== lastTab) setLastTab(tab);
+  const activeTab = tab ?? lastTab;
+
   const [maximized, setMaximized] = useState(false);
   const [ccOpen, setCcOpen] = useState(false);
   const [finderOpen, setFinderOpen] = useState(false);
 
-  /* ── URL hash deep-linking ─────────────────────────────────────────
-     #<tab> = app open on that section; no hash = home screen / desktop.
-     Opening the app pushes ONE history entry; switching sections replaces
-     it, so the browser/Android back button returns to home instead of
-     stepping back through every tab visited. */
-  const openApp = useCallback((tab: TabId) => {
-    setActiveTab(tab);
-    setOpen(true);
-    setFinderOpen(false);
-    const url = `#${tab}`;
-    if (history.state?.portfolioApp) history.replaceState({ portfolioApp: true }, "", url);
-    else history.pushState({ portfolioApp: true }, "", url);
-  }, []);
+  // True once the home screen has been shown, i.e. it is the previous history entry.
+  const homeBehind = useRef(false);
+  useEffect(() => {
+    if (pathname !== "/") return;
+    homeBehind.current = true;
+    // Links shared before sections had their own URLs looked like "/#projects".
+    const redirectLegacy = () => {
+      const legacy = TAB_IDS.find((id) => id === location.hash.slice(1));
+      if (legacy) router.replace(TAB_PATHS[legacy]);
+    };
+    redirectLegacy();
+    window.addEventListener("hashchange", redirectLegacy);
+    return () => window.removeEventListener("hashchange", redirectLegacy);
+  }, [pathname, router]);
 
-  const selectTab = useCallback((tab: TabId) => {
-    setActiveTab(tab);
-    history.replaceState(history.state, "", `#${tab}`);
-  }, []);
+  const openFromFinder = useCallback(
+    (next: TabId) => {
+      setFinderOpen(false);
+      if (open) router.replace(TAB_PATHS[next], { scroll: false });
+      else router.push(TAB_PATHS[next], { scroll: false });
+    },
+    [open, router],
+  );
 
   const close = useCallback(() => {
-    // We pushed the entry: pop it, so Back/Forward stay consistent (popstate closes the app).
-    if (history.state?.portfolioApp) history.back();
-    else {
-      history.replaceState(null, "", location.pathname + location.search);
-      setOpen(false);
-    }
-  }, []);
+    if (homeBehind.current) router.back();
+    else router.replace("/");
+  }, [router]);
 
-  useEffect(() => {
-    const apply = () => {
-      const id = decodeURIComponent(location.hash.slice(1));
-      const tab = TABS.find((t) => t.id === id)?.id;
-      if (tab) {
-        setActiveTab(tab);
-        setOpen(true);
-      } else setOpen(false);
-    };
-    // Client-only: the server can't see the hash, so apply it after hydration.
-    apply();
-    window.addEventListener("popstate", apply);
-    window.addEventListener("hashchange", apply);
-    return () => {
-      window.removeEventListener("popstate", apply);
-      window.removeEventListener("hashchange", apply);
-    };
-  }, []);
-
-  const launchTab = openApp;
   const openControlCenter = useCallback(() => setCcOpen(true), []);
   const closeControlCenter = useCallback(() => setCcOpen(false), []);
 
@@ -98,13 +91,14 @@ export function PortfolioApp() {
     >
       <MenuBar appOpen={open} />
       <DesktopShortcuts onOpenIso={() => setFinderOpen(true)} />
-      <FinderWindow open={finderOpen} onClose={() => setFinderOpen(false)} onOpenTab={launchTab} />
-      <Dock open={open} onOpen={() => openApp(activeTab)} onLaunchTab={launchTab} />
-      {!open && <MobileHome onLaunch={launchTab} onControlCenter={openControlCenter} />}
+      <FinderWindow open={finderOpen} onClose={() => setFinderOpen(false)} onOpenTab={openFromFinder} />
+      <Dock open={open} activeTab={activeTab} />
+      {!open && <HomeScreen onControlCenter={openControlCenter} />}
 
-      <AnimatePresence>
+      {/* initial={false}: a section opened by URL is visible at once, even before JS loads */}
+      <AnimatePresence initial={false}>
         {open && (
-          <motion.main
+          <motion.div
             initial={{ opacity: 0, scaleY: 0.04, scaleX: 0.9, y: 140 }}
             animate={{ opacity: 1, scaleY: 1, scaleX: 1, y: 0 }}
             exit={{ opacity: 0, scaleY: 0.04, scaleX: 0.9, y: 140 }}
@@ -125,14 +119,14 @@ export function PortfolioApp() {
             <MobileHeader activeTab={activeTab} onClose={close} />
 
             <div className="flex flex-1 overflow-hidden">
-              <Sidebar activeTab={activeTab} onSelect={selectTab} />
+              <Sidebar activeTab={activeTab} />
 
               {/* mobile: bottom padding clears the fixed tab bar + home indicator */}
-              <section
+              <main
                 ref={scrollRef}
                 className="@container flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 sm:px-10 md:py-10"
               >
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={activeTab}
                     initial={{ opacity: 0 }}
@@ -140,7 +134,7 @@ export function PortfolioApp() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                   >
-                    {activeTab === "dashboard" && <DashboardPanel onNavigate={selectTab} />}
+                    {activeTab === "dashboard" && <DashboardPanel />}
                     {activeTab === "projects" && <ProjectsPanel />}
                     {activeTab === "skills" && <SkillsPanel />}
                     {activeTab === "academic" && <AcademicPanel />}
@@ -149,15 +143,15 @@ export function PortfolioApp() {
                     {activeTab === "elsewhere" && <ElsewherePanel />}
                   </motion.div>
                 </AnimatePresence>
-              </section>
+              </main>
             </div>
 
             <StatusBar />
-          </motion.main>
+          </motion.div>
         )}
       </AnimatePresence>
 
-      {open && <MobileNav activeTab={activeTab} onSelect={selectTab} />}
+      {open && <MobileNav activeTab={activeTab} />}
 
       <MobileControlCenter open={ccOpen} onClose={closeControlCenter} />
     </div>

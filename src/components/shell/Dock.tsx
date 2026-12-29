@@ -12,6 +12,7 @@ import {
 } from "react-icons/bs";
 import type { IconType } from "react-icons";
 import { PortfolioIcon } from "@/components/shell/PortfolioIcon";
+import { TabLink } from "@/components/shell/TabLink";
 import { TrashTerminal } from "@/components/shell/TrashTerminal";
 import { useContent } from "@/content/ContentProvider";
 import type { TabId } from "@/components/shell/tabs";
@@ -25,8 +26,7 @@ type DockApp = {
   hint: string;
   icon: IconType;
   accent: DockAccent;
-  onClick: () => void;
-};
+} & ({ tab: TabId } | { href: string });
 
 const accentText: Record<DockAccent, string> = {
   cyan: "text-cyan",
@@ -40,76 +40,33 @@ const accentBorder: Record<DockAccent, string> = {
   violet: "border-violet/40",
 };
 
-function getApps(
-  onLaunchTab: (tab: TabId) => void,
-  email: string,
-  githubHref: string,
-): DockApp[] {
-  return [
-    {
-      id: "messages",
-      label: "Messages",
-      hint: "Socials & contact",
-      icon: BsChatDotsFill,
-      accent: "violet",
-      onClick: () => onLaunchTab("elsewhere"),
-    },
-    {
-      id: "safari",
-      label: "Safari",
-      hint: "Projects",
-      icon: BsCompassFill,
-      accent: "cyan",
-      onClick: () => onLaunchTab("projects"),
-    },
-    {
-      id: "mail",
-      label: "Mail",
-      hint: "Email me",
-      icon: BsEnvelopeFill,
-      accent: "amber",
-      onClick: () => {
-        window.location.href = `mailto:${email}`;
-      },
-    },
-    {
-      id: "notes",
-      label: "Notes",
-      hint: "Academic",
-      icon: BsJournalText,
-      accent: "cyan",
-      onClick: () => onLaunchTab("academic"),
-    },
-    {
-      id: "terminal",
-      label: "Terminal",
-      hint: "GitHub ↗",
-      icon: BsTerminalFill,
-      accent: "violet",
-      onClick: () => window.open(githubHref, "_blank", "noopener,noreferrer"),
-    },
-  ];
-}
+const getApps = (email: string, githubHref: string): DockApp[] => [
+  { id: "messages", label: "Messages", hint: "Socials & contact", icon: BsChatDotsFill, accent: "violet", tab: "elsewhere" },
+  { id: "safari", label: "Safari", hint: "Projects", icon: BsCompassFill, accent: "cyan", tab: "projects" },
+  { id: "mail", label: "Mail", hint: "Email me", icon: BsEnvelopeFill, accent: "amber", href: `mailto:${email}` },
+  { id: "notes", label: "Notes", hint: "About", icon: BsJournalText, accent: "cyan", tab: "academic" },
+  { id: "terminal", label: "Terminal", hint: "GitHub ↗", icon: BsTerminalFill, accent: "violet", href: githubHref },
+];
 
 function AppTile({ app, size = 44 }: { app: DockApp; size?: number }) {
   const [hover, setHover] = useState(false);
   const [bounce, setBounce] = useState(0);
   const Icon = app.icon;
 
-  return (
-    <button
-      onClick={() => {
-        setBounce((b) => b + 1);
-        setHover(false);
-        app.onClick();
-      }}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onFocus={() => setHover(true)}
-      onBlur={() => setHover(false)}
-      aria-label={`${app.label} — ${app.hint}`}
-      className={tileButton}
-    >
+  const shared = {
+    onClick: () => {
+      setBounce((b) => b + 1);
+      setHover(false);
+    },
+    onMouseEnter: () => setHover(true),
+    onMouseLeave: () => setHover(false),
+    onFocus: () => setHover(true),
+    onBlur: () => setHover(false),
+    "aria-label": `${app.label} — ${app.hint}`,
+    className: tileButton,
+  };
+  const tile = (
+    <>
       <motion.div
         key={bounce}
         animate={{ y: hover ? -8 : [0, 0] }}
@@ -126,7 +83,20 @@ function AppTile({ app, size = 44 }: { app: DockApp; size?: number }) {
         </motion.div>
       </motion.div>
       <DockTip label={app.label} hint={app.hint} />
-    </button>
+    </>
+  );
+
+  if ("tab" in app) return <TabLink tab={app.tab} {...shared}>{tile}</TabLink>;
+  const external = /^https?:/i.test(app.href);
+  return (
+    <a
+      href={app.href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+      {...shared}
+    >
+      {tile}
+    </a>
   );
 }
 
@@ -187,18 +157,10 @@ function Divider() {
   return <span className="mx-1 h-9 w-px self-center bg-line" />;
 }
 
-export function Dock({
-  open,
-  onOpen,
-  onLaunchTab,
-}: {
-  open: boolean;
-  onOpen: () => void;
-  onLaunchTab: (tab: TabId) => void;
-}) {
+export function Dock({ open, activeTab }: { open: boolean; activeTab: TabId }) {
   const { profile, socials } = useContent();
   const githubHref = socials.find((s) => s.name === "GitHub")?.href ?? "https://github.com";
-  const apps = getApps(onLaunchTab, profile.email, githubHref);
+  const apps = getApps(profile.email, githubHref);
   const [hover, setHover] = useState(false);
   // Trash easter egg: every click replays the terminal script; 0 = closed.
   const [trashClicks, setTrashClicks] = useState(0);
@@ -218,11 +180,9 @@ export function Dock({
 
         <Divider />
 
-        <button
-          onClick={() => {
-            setHover(false);
-            onOpen();
-          }}
+        <TabLink
+          tab={activeTab}
+          onClick={() => setHover(false)}
           onMouseEnter={() => setHover(true)}
           onMouseLeave={() => setHover(false)}
           onFocus={() => setHover(true)}
@@ -242,7 +202,7 @@ export function Dock({
               open ? "bg-fg opacity-60" : "opacity-0"
             }`}
           />
-        </button>
+        </TabLink>
 
         <Divider />
 

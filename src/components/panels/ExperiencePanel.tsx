@@ -23,15 +23,15 @@ export function ExperiencePanel() {
         <p className="mb-1.5 font-mono text-[0.72rem] uppercase tracking-[0.12em] text-amber">
           05 — Experience
         </p>
-        <h2 className="font-display text-3xl font-bold tracking-wide text-fg">
-          Where I&rsquo;ve worked.
-        </h2>
+        <h1 className="font-display text-3xl font-bold tracking-wide text-fg">
+          Work experience: where I&rsquo;ve worked.
+        </h1>
       </div>
 
       <motion.div variants={item} className="rounded-md border border-line bg-surface p-6">
-        <h3 className="mb-5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-fg">
+        <h2 className="mb-5 font-mono text-[0.8rem] font-semibold uppercase tracking-[0.06em] text-fg">
           &gt; work_history
-        </h3>
+        </h2>
         <div className="space-y-0">
           {workExperience.map((role, i) => {
             const last = i === workExperience.length - 1;
@@ -45,9 +45,9 @@ export function ExperiencePanel() {
                 </div>
                 <div className={last ? "" : "pb-7"}>
                   <span className="font-mono text-[0.74rem] text-cyan">{role.period}</span>
-                  <h4 className="font-semibold text-fg">
+                  <h3 className="font-semibold text-fg">
                     {role.role} &middot; {role.company}
-                  </h4>
+                  </h3>
                   {role.location && (
                     <p className="mt-0.5 text-[0.78rem] text-muted">{role.location}</p>
                   )}

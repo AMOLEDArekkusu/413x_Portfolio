@@ -44,6 +44,10 @@ const projects: Project[] = [
     title: "Massive MIMO for IoT Connectivity",
     description:
       "Final Year Project investigating massive MIMO as an enabler for large-scale IoT connectivity. Explores grant-based (SUCRe) and grant-free access protocols to handle sporadic uplink traffic from thousands of devices, alongside singular-vector precoding and non-coherent detection for ultra-reliable low-latency links under imperfect CSI. Also examines cross-layer PHY/MAC integration and network slicing trade-offs across eMBB, URLLC, and mMTC.",
+    problem: "Large-scale IoT means sporadic uplink traffic from thousands of devices that need low latency and low power.",
+    solution:
+      "Compares grant-based (SUCRe) and grant-free access over massive MIMO under imperfect CSI, using a closed-form SINR framework with MR/ZF combining and channel-inversion power control.",
+    outcome: "An analysis of the latency, power and spectral-efficiency trade-offs, including network slicing across eMBB, URLLC and mMTC.",
     pills: ["MATLAB", "Signal Processing", "IEEE format", "Massive MIMO", "IoT Connectivity", "Hybrid Access Protocols", "Power Control", "Cross-Layer Optimization", "Network Slicing"],
     status: "In progress",
     // PDF only; the website keeps the full description above.
@@ -55,6 +59,9 @@ const projects: Project[] = [
     title: "GuildHouse — AMD Developer Hackathon ACT II",
     description:
       "Developed as a team project, this is a local-first, multi-tenant AI runtime where domain assistants are defined as hot-swappable YAML packs, routed through a two-tier confidence-gated pipeline with an append-only audit ledger. Submitted to the Unicorn Track.",
+    problem: "Running several domain-specific AI assistants for multiple tenants locally, with an auditable record of what each one did.",
+    solution: "Assistants are hot-swappable YAML packs, routed through a two-tier confidence-gated pipeline with an append-only audit ledger.",
+    outcome: "Submitted by the team to the Unicorn Track of AMD Developer Hackathon ACT II.",
     pills: ["AI Runtime", "YAML config", "Routing"],
     status: "Complete",
   },
@@ -63,6 +70,9 @@ const projects: Project[] = [
     title: "Linux & Bash Academy",
     description:
       "A gamified React app for learning the command line — four modules, three question types including a live terminal simulator, plus XP, badges, and per-module score tracking.",
+    problem: "Learning the command line from documentation alone gives little practice or feedback.",
+    solution: "A React app with four modules and three question types, including a live terminal simulator.",
+    outcome: "A complete learning app with XP, badges and per-module score tracking.",
     pills: ["React", "Gamification"],
     status: "Complete",
   },
@@ -72,6 +82,9 @@ const projects: Project[] = [
     title: "Project Helios",
     description:
       "A fictional forensic investigation built for Ethical Hacking & Digital Forensics — a full case backstory, timeline, and steganography artifact, worked through with FTK Imager, Autopsy, Steghide, and ExifTool.",
+    problem: "Practising a full forensic investigation needs a realistic case with evidence to find.",
+    solution: "A fictional case with backstory, timeline and steganography artifact, examined with FTK Imager, Autopsy, Steghide and ExifTool.",
+    outcome: "Coursework for Ethical Hacking & Digital Forensics, in progress.",
     pills: ["Digital Forensics", "Steganography"],
     status: "In progress",
   },

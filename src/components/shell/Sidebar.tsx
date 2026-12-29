@@ -2,32 +2,28 @@
 
 import { BsEnvelope, BsGeoAlt, BsPersonWorkspace } from "react-icons/bs";
 import { useContent } from "@/content/ContentProvider";
+import { TabLink } from "@/components/shell/TabLink";
 import { TABS, type TabId } from "@/components/shell/tabs";
 
 const tagColors = ["bg-cyan", "bg-violet", "bg-amber"];
 
-export function Sidebar({
-  activeTab,
-  onSelect,
-}: {
-  activeTab: TabId;
-  onSelect: (tab: TabId) => void;
-}) {
+export function Sidebar({ activeTab }: { activeTab: TabId }) {
   const { profile, skillGroups } = useContent();
   return (
     <aside className="hidden w-64 shrink-0 flex-col gap-6 border-r border-line bg-surface p-4 md:flex">
-      <section>
-        <h3 className="mb-2 px-2 font-mono text-[10.5px] font-bold uppercase tracking-widest text-muted/70">
+      <nav aria-label="Sections">
+        <p className="mb-2 px-2 font-mono text-[10.5px] font-bold uppercase tracking-widest text-muted">
           Favorites
-        </h3>
+        </p>
         <ul className="space-y-0.5">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = tab.id === activeTab;
             return (
               <li key={tab.id}>
-                <button
-                  onClick={() => onSelect(tab.id)}
+                <TabLink
+                  tab={tab.id}
+                  aria-current={active ? "page" : undefined}
                   className={`flex w-full items-center gap-2.5 rounded-[3px] border px-3 py-1.5 text-left transition-colors ${
                     active
                       ? "border-cyan/30 bg-cyan/8 text-cyan"
@@ -39,31 +35,31 @@ export function Sidebar({
                   </span>
                   <Icon className="text-[16px]" />
                   <span className="text-sm font-medium">{tab.label}</span>
-                </button>
+                </TabLink>
               </li>
             );
           })}
         </ul>
-      </section>
+      </nav>
 
-      <section>
-        <h3 className="mb-2 px-2 font-mono text-[10.5px] font-bold uppercase tracking-widest text-muted/70">
+      <div>
+        <p className="mb-2 px-2 font-mono text-[10.5px] font-bold uppercase tracking-widest text-muted">
           Tags
-        </h3>
+        </p>
         <ul className="space-y-1.5 px-2">
           {skillGroups.map((group, i) => (
             <li key={group.category}>
-              <button
-                onClick={() => onSelect("skills")}
+              <TabLink
+                tab="skills"
                 className="flex items-center gap-2 text-sm text-muted transition-colors hover:text-fg"
               >
                 <span className={`h-2 w-2 rounded-[1px] ${tagColors[i % tagColors.length]}`} />
                 {group.category}
-              </button>
+              </TabLink>
             </li>
           ))}
         </ul>
-      </section>
+      </div>
 
       <div className="mt-auto rounded-md border border-line bg-surface-2 p-4">
         <p className="mb-2.5 font-mono text-xs font-bold uppercase tracking-wide text-fg">
