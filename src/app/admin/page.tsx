@@ -1,20 +1,14 @@
-import type { Metadata } from "next";
 import { isAdmin, isAuthConfigured } from "@/lib/auth";
 import { getContentForEditing, getLastSavedAt, isStoreConfigured } from "@/lib/store";
 import { LoginForm } from "./LoginForm";
 import { AdminEditor } from "./AdminEditor";
-
-export const metadata: Metadata = {
-  title: "Admin",
-  robots: { index: false, follow: false },
-};
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   if (!isAuthConfigured()) {
     return (
-      <Notice title="Admin is not set up">
+      <Notice title="Not configured">
         Set an <code className="text-cyan">ADMIN_PASSWORD</code> environment variable (in{" "}
         <code className="text-cyan">.env.local</code> locally, or in your Vercel project settings) and restart.
       </Notice>

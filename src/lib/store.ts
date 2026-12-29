@@ -5,6 +5,7 @@
 
 import { unstable_cache } from "next/cache";
 import { defaultContent } from "@/content/defaults";
+import { toPublicContent, type PublicContent } from "@/content/public";
 import { normalizeContent, type PortfolioContent } from "@/content/types";
 
 export const CONTENT_TAG = "portfolio-content";
@@ -95,6 +96,11 @@ export async function getContent(): Promise<PortfolioContent> {
   }
 }
 
+/** Content safe to send to visitors. Public pages must use this, never getContent(). */
+export async function getPublicContent(): Promise<PublicContent> {
+  return toPublicContent(await getContent());
+}
+
 /** Fresh read for the admin editor — bypasses the cache and surfaces errors. */
 export async function getContentForEditing(): Promise<PortfolioContent> {
   return readContentUncached();
@@ -105,6 +111,14 @@ export async function getLastSavedAt(): Promise<string | null> {
   if (!isStoreConfigured()) return null;
   return redis<string | null>(["GET", SAVED_AT_KEY]);
 }
+
+const readSavedAtCached = unstable_cache(getLastSavedAt, ["portfolio-saved-at"], {
+  tags: [CONTENT_TAG],
+  revalidate: 3600,
+});
+
+/** Cached getLastSavedAt() for the sitemap; null when unknown. */
+export const getPublishedAt = () => readSavedAtCached().catch(() => null);
 
 export async function saveContent(input: unknown): Promise<{ content: PortfolioContent; savedAt: string }> {
   const content = normalizeContent(input, defaultContent);

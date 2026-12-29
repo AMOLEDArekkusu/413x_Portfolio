@@ -5,7 +5,7 @@ import { BsArrowUpRight } from "react-icons/bs";
 import { AntennaArray } from "@/components/AntennaArray";
 import { useContent } from "@/content/ContentProvider";
 import { initials } from "@/lib/initials";
-import type { TabId } from "@/components/shell/tabs";
+import { TabLink } from "@/components/shell/TabLink";
 
 const container = {
   hidden: {},
@@ -18,7 +18,7 @@ const item = {
 };
 
 
-export function DashboardPanel({ onNavigate }: { onNavigate: (tab: TabId) => void }) {
+export function DashboardPanel() {
   const { profile, stats, projects, skillGroups } = useContent();
   const allSkills = Array.from(new Set(skillGroups.flatMap((g) => g.items)));
   const featured = projects[0];
@@ -52,18 +52,18 @@ export function DashboardPanel({ onNavigate }: { onNavigate: (tab: TabId) => voi
       </motion.p>
 
       <motion.div variants={item} className="mb-10 flex flex-wrap gap-3">
-        <button
-          onClick={() => onNavigate("projects")}
-          className="inline-flex items-center gap-2 rounded-[3px] border border-cyan bg-cyan px-5 py-2.5 font-mono text-sm font-semibold text-ink shadow-sm transition-transform hover:-translate-y-0.5"
+        <TabLink
+          tab="projects"
+          className="inline-flex items-center gap-2 rounded-[3px] border border-cyan bg-cyan px-5 py-2.5 font-mono text-sm font-semibold text-surface shadow-sm transition-transform hover:-translate-y-0.5"
         >
-          $ see-the-work
-        </button>
-        <button
-          onClick={() => onNavigate("elsewhere")}
+          $ view-projects
+        </TabLink>
+        <TabLink
+          tab="elsewhere"
           className="inline-flex items-center gap-2 rounded-[3px] border border-line bg-surface px-5 py-2.5 font-mono text-sm font-semibold text-fg transition-colors hover:border-cyan hover:text-cyan"
         >
-          $ find-me-elsewhere
-        </button>
+          $ contact-me
+        </TabLink>
       </motion.div>
 
       {/* Bento grid */}
@@ -115,18 +115,18 @@ export function DashboardPanel({ onNavigate }: { onNavigate: (tab: TabId) => voi
               <span className="mb-3 inline-block border border-cyan-glow/30 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-cyan-glow">
                 Featured — {featured.tag}
               </span>
-              <h3 className="font-display text-2xl font-bold tracking-wide text-white sm:text-3xl">
+              <h2 className="font-display text-2xl font-bold tracking-wide text-white sm:text-3xl">
                 {featured.title}
-              </h3>
+              </h2>
               <p className="mt-2 text-sm text-white/70">{featured.description}</p>
             </div>
-            <button
-              onClick={() => onNavigate("projects")}
+            <TabLink
+              tab="projects"
               className="inline-flex shrink-0 items-center gap-2 rounded-[3px] border border-cyan-glow bg-cyan-glow px-5 py-2.5 font-mono text-sm font-semibold text-[#04140a] transition-transform hover:-translate-y-0.5"
             >
               open-case-study
               <BsArrowUpRight />
-            </button>
+            </TabLink>
           </div>
         </motion.div>
         )}

@@ -44,8 +44,9 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 ├── src/
 │   ├── app/
 │   │   ├── globals.css       # Global styles & Tailwind theme tokens
-│   │   ├── layout.tsx        # Root layout, fonts & metadata
-│   │   ├── page.tsx          # Entry page (loads content from Redis)
+│   │   ├── layout.tsx        # Root layout & fonts
+│   │   ├── (site)/           # Public pages: home + one static URL per section
+│   │   ├── sitemap.ts, robots.ts, llms.txt/, og.png/
 │   │   ├── admin/            # Admin portal: login, editor, save action
 │   │   │   ├── blob/route.ts     # Issues Vercel Blob upload tokens (admin only)
 │   │   │   └── upload/route.ts   # Fallback image upload into Redis (no Blob)
@@ -63,7 +64,7 @@ All personal content — name, bio, coursework, stats, projects, skills, and soc
 │   │   │   ├── PortfolioApp.tsx        # Main windowed app container
 │   │   │   ├── PortfolioIcon.tsx       # Dock icon component
 │   │   │   ├── MobileHeader.tsx        # Mobile-only header
-│   │   │   ├── MobileHome.tsx          # Mobile-only home screen
+│   │   │   ├── HomeScreen.tsx          # Home: mobile app grid / desktop intro card
 │   │   │   ├── MobileNav.tsx           # Mobile-only tab bar navigation
 │   │   │   ├── MobileStatusBar.tsx     # Mobile-only status bar (clock, signal, battery)
 │   │   │   ├── MobileControlCenter.tsx # Mobile-only Control Center overlay

@@ -31,9 +31,9 @@ export function MobileHeader({
         >
           <BsChevronLeft className="text-[18px]" />
         </button>
-        <h1 className="min-w-0 flex-1 truncate font-display text-[1.65rem] leading-none tracking-wide text-fg">
+        <p className="min-w-0 flex-1 truncate font-display text-[1.65rem] leading-none tracking-wide text-fg">
           {title}
-        </h1>
+        </p>
         <button
           onClick={toggle}
           aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}

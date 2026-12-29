@@ -1,7 +1,7 @@
 "use client";
 
 import { BsArrowsAngleContract, BsArrowsAngleExpand, BsDash, BsX } from "react-icons/bs";
-import type { TabId } from "@/components/shell/tabs";
+import { tabDef, type TabId } from "@/components/shell/tabs";
 
 export function TitleBar({
   activeTab,
@@ -47,7 +47,7 @@ export function TitleBar({
       <div className="flex items-center gap-2 font-mono text-[0.78rem] tracking-wide text-muted">
         <span className="text-cyan">413x</span>
         <span className="opacity-40">/</span>
-        <span className="capitalize text-fg">{activeTab}</span>
+        <span className="text-fg">{tabDef(activeTab).label}</span>
       </div>
 
       <div className="flex w-40 items-center justify-end gap-2">

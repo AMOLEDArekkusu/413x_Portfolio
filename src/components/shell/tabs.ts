@@ -20,13 +20,13 @@ export type TabDef = {
 };
 
 export const TABS: TabDef[] = [
-  { id: "dashboard", label: "Dashboard", shortLabel: "Home", icon: BsGrid1X2Fill },
+  { id: "dashboard", label: "Overview", icon: BsGrid1X2Fill },
   { id: "projects", label: "Projects", icon: BsFolder2 },
   { id: "skills", label: "Skills", icon: BsTools },
-  { id: "academic", label: "Academic", icon: BsMortarboard },
+  { id: "academic", label: "About", icon: BsMortarboard },
   { id: "experience", label: "Experience", icon: BsBriefcaseFill },
   { id: "achievements", label: "Achievements", shortLabel: "Awards", icon: BsTrophy },
-  { id: "elsewhere", label: "Elsewhere", icon: BsShare },
+  { id: "elsewhere", label: "Contact", icon: BsShare },
 ];
 
 /**

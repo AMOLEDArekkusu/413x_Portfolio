@@ -34,6 +34,10 @@ export type Project = {
   tag: string;
   title: string;
   description: string;
+  /** Optional case-study lines, shown as Problem → Solution → Tech stack → Outcome. */
+  problem?: string;
+  solution?: string;
+  outcome?: string;
   pills: string[];
   status: ProjectStatus;
   attachments?: Attachment[];
@@ -189,6 +193,9 @@ export function normalizeContent(input: unknown, fallback: PortfolioContent): Po
           tag: str(o.tag),
           title: str(o.title),
           description: str(o.description),
+          problem: str(o.problem) || undefined,
+          solution: str(o.solution) || undefined,
+          outcome: str(o.outcome) || undefined,
           pills: strList(o.pills),
           status: (PROJECT_STATUSES as readonly string[]).includes(str(o.status))
             ? (o.status as ProjectStatus)

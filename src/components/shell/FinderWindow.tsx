@@ -31,13 +31,13 @@ type FinderItem = {
 
 function buildItems(email: string): FinderItem[] {
   return [
-    { id: "about", name: "About.txt", kind: "file", tab: "dashboard" },
+    { id: "about", name: "Overview.txt", kind: "file", tab: "dashboard" },
     { id: "projects", name: "Projects", kind: "folder", tab: "projects" },
     { id: "skills", name: "Skills.txt", kind: "file", tab: "skills" },
-    { id: "academic", name: "Academic.txt", kind: "file", tab: "academic" },
+    { id: "academic", name: "About.txt", kind: "file", tab: "academic" },
     { id: "experience", name: "Experience.txt", kind: "file", tab: "experience" },
     { id: "achievements", name: "Achievements", kind: "folder", tab: "achievements" },
-    { id: "elsewhere", name: "Elsewhere.txt", kind: "file", tab: "elsewhere" },
+    { id: "elsewhere", name: "Socials.txt", kind: "file", tab: "elsewhere" },
     { id: "contact", name: "Contact.vcf", kind: "contact", href: `mailto:${email}` },
   ];
 }

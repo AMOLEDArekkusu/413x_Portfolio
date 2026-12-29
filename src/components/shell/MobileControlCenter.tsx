@@ -22,9 +22,9 @@ function ControlTile({
   accent?: "cyan" | "amber" | "violet";
 }) {
   const accentMap: Record<string, string> = {
-    cyan: "bg-cyan text-ink border-cyan",
-    amber: "bg-amber text-ink border-amber",
-    violet: "bg-violet text-ink border-violet",
+    cyan: "bg-cyan text-surface border-cyan",
+    amber: "bg-amber text-surface border-amber",
+    violet: "bg-violet text-surface border-violet",
   };
   const inactiveStyle = "bg-surface-2 text-fg border-line";
   const activeStyle = accentMap[accent];
