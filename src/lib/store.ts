@@ -112,13 +112,8 @@ export async function getLastSavedAt(): Promise<string | null> {
   return redis<string | null>(["GET", SAVED_AT_KEY]);
 }
 
-const readSavedAtCached = unstable_cache(getLastSavedAt, ["portfolio-saved-at"], {
-  tags: [CONTENT_TAG],
-  revalidate: 3600,
-});
-
-/** Cached getLastSavedAt() for the sitemap; null when unknown. */
-export const getPublishedAt = () => readSavedAtCached().catch(() => null);
+/** getLastSavedAt() for the sitemap; null when unknown or the store is unreachable. */
+export const getPublishedAt = () => getLastSavedAt().catch(() => null);
 
 export async function saveContent(input: unknown): Promise<{ content: PortfolioContent; savedAt: string }> {
   const content = normalizeContent(input, defaultContent);
